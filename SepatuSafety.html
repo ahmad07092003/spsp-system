@@ -1,0 +1,310 @@
+<style>
+  .sf-container { padding: 25px; font-family: 'Poppins', sans-serif; display: flex; flex-direction: column; gap: 20px; background: #f8fafc; min-height: 100vh; }
+  .main-card { background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); overflow: hidden; display: flex; flex-direction: column; min-height: 500px; }
+  .header-area { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; border-bottom: 1px solid #e2e8f0; background: white; }
+  .tab-nav { display: flex; gap: 0; }
+  .tab-btn { padding: 18px 20px; background: none; border: none; font-weight: 600; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; transition: 0.2s; font-size: 13px; }
+  .tab-btn:hover { background: #f8fafc; color: #3b82f6; }
+  .tab-btn.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+  .btn-reload-data { border: 1px solid #cbd5e1; background: white; padding: 8px 15px; min-width: 100px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; color: #64748b; font-weight: 600; font-size: 13px; transition: all 0.2s ease; }
+  .btn-reload-data:hover { border-color: #3b82f6; color: #3b82f6; background: #eff6ff; box-shadow: 0 2px 5px rgba(59, 130, 246, 0.1); }
+  .tab-content { display: none; padding: 20px; flex-grow: 1; overflow-y: auto; }
+  .tab-content.active { display: block; }
+  .custom-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .custom-table th { background: #f1f5f9; padding: 12px 15px; text-align: left; color: #475569; font-weight: 600; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid #e2e8f0; }
+  .custom-table td { padding: 12px 15px; border-bottom: 1px solid #f1f5f9; color: #334155; vertical-align: middle; }
+  .badge { padding: 4px 10px; border-radius: 6px; font-weight: 600; font-size: 11px; display: inline-block; }
+  .bg-blue { background: #e0f2fe; color: #0284c7; } .bg-green { background: #dcfce7; color: #166534; } .bg-orange { background: #ffedd5; color: #c2410c; }
+  .form-control { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; outline: none; font-family: inherit;}
+  .btn { padding: 8px 15px; border-radius: 6px; border: none; cursor: pointer; font-size: 12px; font-weight: 500; transition: 0.2s;}
+  .btn-primary { background: #3b82f6; color: white; }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-light { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .stat-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
+  .stat-icon { width: 50px; height: 50px; border-radius: 10px; background: #eff6ff; color: #3b82f6; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; align-items: center; justify-content: center; }
+  .modal-box { background: white; width: 400px; padding: 25px; border-radius: 12px; }
+</style>
+
+<div class="sf-container">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+      <h2 style="margin:0; color:#1e293b; font-size:22px;">🥾 Sepatu Safety</h2>
+  </div>
+
+  <div class="stat-card">
+      <div class="stat-icon">📦</div>
+      <div style="display:flex; gap: 40px;">
+          <div>
+              <h4 style="margin:0; color:#64748b; font-size:13px;">Total Stok Baru</h4>
+              <h2 id="totalBaru_SF" style="margin:5px 0 0 0; color:#1e293b;">0 Psg</h2>
+          </div>
+          <div>
+              <h4 style="margin:0; color:#64748b; font-size:13px;">Total Stok Lama</h4>
+              <h2 id="totalLama_SF" style="margin:5px 0 0 0; color:#c2410c;">0 Psg</h2>
+          </div>
+      </div>
+  </div>
+
+  <div class="main-card">
+      <div class="header-area">
+          <div class="tab-nav">
+              <button class="tab-btn active" onclick="switchTab_SF('stok-baru', this)">📦 Stok Baru</button>
+              <button class="tab-btn" onclick="switchTab_SF('stok-lama', this)">📦 Stok Lama</button>
+              <button class="tab-btn" onclick="switchTab_SF('masuk', this)">📥 Riwayat Masuk</button>
+              <button class="tab-btn" onclick="switchTab_SF('keluar', this)">📤 Riwayat Keluar</button>
+          </div>
+          <button class="btn-reload-data" onclick="refreshCurrent_SF()">🔄 Refresh Data</button>
+      </div>
+
+      <div id="tab-stok-baru-sf" class="tab-content active">
+          <div style="display:flex; gap:10px; margin-bottom:20px;">
+             <input id="cari_baru_SF" class="form-control" placeholder="🔍 Cari Ukuran..." onkeyup="filter_SF('Stok Baru')">
+             <button class="btn btn-primary" onclick="modalBaru_SF('Stok Baru')">+ Data Baru</button>
+          </div>
+          <table class="custom-table">
+             <thead><tr><th>Ukuran</th><th>Stok Baru</th><th>Aksi</th></tr></thead>
+             <tbody id="bodyStokBaru_SF"><tr><td colspan="3" align="center">⏳ Memuat Data...</td></tr></tbody>
+          </table>
+      </div>
+
+      <div id="tab-stok-lama-sf" class="tab-content">
+          <div style="display:flex; gap:10px; margin-bottom:20px;">
+             <input id="cari_lama_SF" class="form-control" placeholder="🔍 Cari Ukuran..." onkeyup="filter_SF('Stok Lama')">
+             <button class="btn btn-primary" style="background:#f97316;" onclick="modalBaru_SF('Stok Lama')">+ Stok Lama Baru</button>
+          </div>
+          <table class="custom-table">
+             <thead><tr><th>Ukuran</th><th>Stok Lama</th><th>Aksi</th></tr></thead>
+             <tbody id="bodyStokLama_SF"><tr><td colspan="3" align="center">⏳ Memuat Data...</td></tr></tbody>
+          </table>
+      </div>
+
+      <div id="tab-masuk-sf" class="tab-content">
+          <h3 style="margin:0 0 15px 0; font-size:16px;">Log Masuk</h3>
+          <table class="custom-table">
+             <thead><tr><th>Tanggal</th><th>Item</th><th>Penyedia</th><th>Jml</th></tr></thead>
+             <tbody id="bodyMasuk_SF"><tr><td colspan="4" align="center">⏳ Klik Refresh untuk memuat...</td></tr></tbody>
+          </table>
+      </div>
+
+      <div id="tab-keluar-sf" class="tab-content">
+          <div style="background:#fff7ed; padding:10px; margin-bottom:15px; border-radius:8px; border:1px solid #ffedd5; color:#9a3412; font-size:13px;">
+              ℹ️ Input pengeluaran dilakukan di menu <b>Form Pengeluaran</b>.
+          </div>
+          <table class="custom-table">
+             <thead><tr><th>Tanggal</th><th>Item</th><th>Penerima</th><th>Jml</th></tr></thead>
+             <tbody id="bodyKeluar_SF"><tr><td colspan="4" align="center">⏳ Klik Refresh untuk memuat...</td></tr></tbody>
+          </table>
+      </div>
+  </div>
+</div>
+
+<div id="modalForm_SF" class="modal-overlay">
+   <div class="modal-box">
+      <h3 id="judulModal_SF" style="margin-top:0;">Input Barang</h3>
+      <input type="hidden" id="fMode_SF"> <input type="hidden" id="fKode_SF">
+      <div id="formIsi_SF"></div>
+      <div style="margin-top:20px; display:flex; gap:10px;">
+          <button class="btn btn-light" style="flex:1;" onclick="document.getElementById('modalForm_SF').style.display='none'">Batal</button>
+          <button id="btnSimpan_SF" class="btn btn-primary" style="flex:1;" onclick="simpan_SF()">Simpan</button>
+      </div>
+   </div>
+</div>
+
+<script>
+  let data_SF = [];
+  let currentTab_SF = 'stok-baru'; 
+
+  function init_SF() { loadData_SF(); }
+
+  function refreshCurrent_SF() {
+      if(currentTab_SF === 'stok-baru' || currentTab_SF === 'stok-lama') loadData_SF();
+      else if (currentTab_SF === 'masuk') loadRiwayat_SF('Masuk');
+      else if (currentTab_SF === 'keluar') loadRiwayat_SF('Keluar');
+  }
+
+  function switchTab_SF(tab, el) {
+      currentTab_SF = tab;
+      
+      document.getElementById('tab-stok-baru-sf').style.display = 'none';
+      document.getElementById('tab-stok-lama-sf').style.display = 'none';
+      document.getElementById('tab-masuk-sf').style.display = 'none';
+      document.getElementById('tab-keluar-sf').style.display = 'none';
+      
+      const btns = document.querySelectorAll('.sf-container .tab-btn');
+      btns.forEach(b => b.classList.remove('active'));
+      
+      el.classList.add('active');
+      document.getElementById('tab-'+tab+'-sf').style.display = 'block';
+      
+      if(tab === 'masuk') loadRiwayat_SF('Masuk');
+      else if(tab === 'keluar') loadRiwayat_SF('Keluar');
+      else loadData_SF();
+  }
+
+  function loadData_SF() {
+      document.getElementById('bodyStokBaru_SF').innerHTML = "<tr><td colspan='3' align='center'>⏳ Loading...</td></tr>";
+      document.getElementById('bodyStokLama_SF').innerHTML = "<tr><td colspan='3' align='center'>⏳ Loading...</td></tr>";
+      
+      google.script.run.withSuccessHandler(res => {
+          data_SF = res;
+          renderTabel_SF(res);
+      }).getBmnData("Sepatu Safety"); 
+  }
+
+  function renderTabel_SF(data) {
+     const bBaru = document.getElementById('bodyStokBaru_SF'); bBaru.innerHTML = "";
+     const bLama = document.getElementById('bodyStokLama_SF'); bLama.innerHTML = "";
+     
+     let tBaru = 0, tLama = 0;
+     let cBaru = 0, cLama = 0;
+
+     if(data) {
+         data.forEach(r => {
+             let jenis = r[8] ? r[8].toString().trim() : "Stok Baru";
+             let stok = parseInt(r[6]);
+             if(isNaN(stok)) stok = 0;
+
+             let rowHtml = `<tr>
+                 <td><b>${r[5]}</b></td>
+                 <td><span class="badge ${jenis === 'Stok Lama' ? 'bg-orange' : 'bg-green'}">${stok} ${r[7]}</span></td>
+                 <td style="white-space: nowrap;">
+                     <button class="btn btn-primary" style="padding:6px 12px; margin-right:5px;" onclick="modalRestock_SF('${r[1]}','Ukuran: ${r[5]}')">+ Stok</button>
+                     <button class="btn" style="padding:6px 12px; background:#ef4444; color:white; border:none;" onclick="hapus_SF('${r[1]}')" title="Hapus Item">🗑️</button>
+                 </td>
+             </tr>`;
+
+             if(jenis === "Stok Lama") {
+                 bLama.innerHTML += rowHtml; tLama += stok; cLama++;
+             } else {
+                 bBaru.innerHTML += rowHtml; tBaru += stok; cBaru++;
+             }
+         });
+     }
+
+     if(cBaru === 0) bBaru.innerHTML = "<tr><td colspan='3' align='center' style='padding:30px; color:#999;'>Belum ada Stok Baru.</td></tr>";
+     if(cLama === 0) bLama.innerHTML = "<tr><td colspan='3' align='center' style='padding:30px; color:#999;'>Belum ada Stok Lama.</td></tr>";
+     
+     document.getElementById('totalBaru_SF').innerText = tBaru + " Psg";
+     document.getElementById('totalLama_SF').innerText = tLama + " Psg";
+  }
+
+  function hapus_SF(kode) {
+      if(confirm("⚠️ Apakah Anda yakin ingin menghapus item ini dari Master Stok?")) {
+          google.script.run.withSuccessHandler(res => {
+              alert(res); loadData_SF();
+          }).hapusItemBmn(kode);
+      }
+  }
+
+  function loadRiwayat_SF(tipe) {
+      let tbodyId = (tipe === 'Masuk') ? 'bodyMasuk_SF' : 'bodyKeluar_SF';
+      document.getElementById(tbodyId).innerHTML = `<tr><td colspan='4' align='center'>⏳ Loading Riwayat ${tipe}...</td></tr>`;
+      google.script.run.withSuccessHandler(res => {
+          const b = document.getElementById(tbodyId); b.innerHTML = "";
+          if(!res || res.length === 0) { b.innerHTML = "<tr><td colspan='4' align='center' style='padding:20px; color:#999;'>Belum ada riwayat.</td></tr>"; return; }
+          res.forEach(r => {
+              let item = `${r[3]} (${r[5]})`; 
+              let ket = r[9] || "-";
+              b.innerHTML += `<tr><td>${r[1]}</td><td>${item}</td><td>${ket}</td><td><b>${r[7]}</b></td></tr>`;
+          });
+      }).getRiwayatDataBmn("Riwayat_SepatuSafety", tipe);
+  }
+
+  function modalBaru_SF(defaultJenis = 'Stok Baru') {
+      document.getElementById('modalForm_SF').style.display = 'flex';
+      document.getElementById('judulModal_SF').innerText = "Data Baru (Sepatu Safety)";
+      document.getElementById('fMode_SF').value = "BARU";
+      
+      document.getElementById('formIsi_SF').innerHTML = `
+          <div style="margin-bottom:10px;"><label>Jenis Stok</label>
+             <select id="fJenis_SF" class="form-control">
+                 <option value="Stok Baru" ${defaultJenis === 'Stok Baru' ? 'selected' : ''}>Stok Baru (Tahun Ini)</option>
+                 <option value="Stok Lama" ${defaultJenis === 'Stok Lama' ? 'selected' : ''}>Stok Lama (Sisa Tahun Lalu)</option>
+             </select>
+          </div>
+          <div style="margin-bottom:10px;"><label>Tanggal Masuk</label><input type="date" id="fTgl_SF" class="form-control"></div>
+          <div style="margin-bottom:10px;"><label>Ukuran (Size)</label><input id="fUkur_SF" class="form-control" placeholder="39, 40, 41, dll"></div>
+          <div style="margin-bottom:10px;"><label>Stok Awal</label><input type="number" id="fStok_SF" class="form-control"></div>
+          <div style="margin-bottom:10px;"><label>Satuan</label><input id="fSat_SF" class="form-control" value="Psg"></div>
+          <div style="margin-bottom:10px;"><label>Penyedia</label><input id="fProv_SF" class="form-control"></div>
+      `;
+      document.getElementById('fTgl_SF').valueAsDate = new Date();
+  }
+
+  function modalRestock_SF(kode, nama) {
+      document.getElementById('modalForm_SF').style.display = 'flex';
+      document.getElementById('judulModal_SF').innerText = "Restock: " + nama;
+      document.getElementById('fMode_SF').value = "RESTOCK";
+      document.getElementById('fKode_SF').value = kode;
+      document.getElementById('formIsi_SF').innerHTML = `
+          <div style="margin-bottom:10px;"><label>Tanggal</label><input type="date" id="fTgl_SF" class="form-control"></div>
+          <div style="margin-bottom:10px;"><label>Jumlah Masuk</label><input type="number" id="fJml_SF" class="form-control"></div>
+          <div style="margin-bottom:10px;"><label>Penyedia/Sumber</label><input id="fProv_SF" class="form-control"></div>
+      `;
+      document.getElementById('fTgl_SF').valueAsDate = new Date();
+  }
+
+  function simpan_SF() {
+      let mode = document.getElementById('fMode_SF').value;
+      let form = {
+          kode: document.getElementById('fKode_SF').value,
+          tanggal: document.getElementById('fTgl_SF').value,
+          penyedia: document.getElementById('fProv_SF') ? document.getElementById('fProv_SF').value : ""
+      };
+
+      if(mode === 'BARU') {
+          form.kode = ""; 
+          form.nama = "Sepatu Safety"; 
+          form.merk = "-";              
+          form.ukuran = document.getElementById('fUkur_SF').value;
+          form.stok = document.getElementById('fStok_SF').value;
+          form.satuan = document.getElementById('fSat_SF').value;
+          form.jenisStok = document.getElementById('fJenis_SF').value; 
+      } else {
+          form.jumlahMasuk = document.getElementById('fJml_SF').value;
+      }
+
+      const btn = document.getElementById('btnSimpan_SF');
+      btn.innerText = "⏳ Menyimpan...";
+      btn.disabled = true;
+
+      google.script.run.withSuccessHandler(res => {
+          alert(res); 
+          document.getElementById('modalForm_SF').style.display='none'; 
+          btn.innerText = "Simpan";
+          btn.disabled = false;
+          loadData_SF();
+      }).withFailureHandler(err => {
+          alert("Terjadi Error: " + err);
+          btn.innerText = "Simpan";
+          btn.disabled = false;
+      }).simpanRestockBmn(form, "Sepatu Safety", "Riwayat_SepatuSafety");
+  }
+
+  function filter_SF(jenisTab) {
+      let inputId = jenisTab === 'Stok Lama' ? 'cari_lama_SF' : 'cari_baru_SF';
+      let k = document.getElementById(inputId).value.toLowerCase();
+      
+      let res = data_SF.filter(r => {
+          let j = r[8] ? r[8].toString().trim() : "Stok Baru";
+          return r[5].toLowerCase().includes(k) && j === jenisTab;
+      }); 
+      
+      const tbody = document.getElementById(jenisTab === 'Stok Lama' ? 'bodyStokLama_SF' : 'bodyStokBaru_SF');
+      tbody.innerHTML = "";
+      if(res.length === 0) { tbody.innerHTML = "<tr><td colspan='3' align='center'>Tidak ditemukan.</td></tr>"; return; }
+      
+      res.forEach(r => {
+         tbody.innerHTML += `<tr>
+             <td><b>${r[5]}</b></td>
+             <td><span class="badge ${jenisTab === 'Stok Lama' ? 'bg-orange' : 'bg-green'}">${r[6]} ${r[7]}</span></td>
+             <td style="white-space: nowrap;">
+                 <button class="btn btn-primary" style="padding:6px 12px; margin-right:5px;" onclick="modalRestock_SF('${r[1]}','Ukuran: ${r[5]}')">+ Stok</button>
+                 <button class="btn" style="padding:6px 12px; background:#ef4444; color:white; border:none;" onclick="hapus_SF('${r[1]}')" title="Hapus Item">🗑️</button>
+             </td>
+         </tr>`;
+     });
+  }
+
+  init_SF();
+</script>

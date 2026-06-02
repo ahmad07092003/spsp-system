@@ -1,0 +1,297 @@
+<style>
+  /* --- STYLE PENGEMBALIAN --- */
+  .pengembalian-container { max-width: 100%; padding-bottom: 50px; }
+  .kmb-search-card { 
+    background: white; padding: 25px; border-radius: 12px; 
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #eee; margin-bottom: 25px; 
+  }
+  .kmb-search-box { display: flex; gap: 10px; }
+  .kmb-inp-search { flex-grow: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+  .kmb-btn-cari { background: #3b82f6; color: white; border: none; padding: 0 25px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s;}
+  .kmb-btn-cari:hover { background: #2563eb; }
+
+  /* Tombol Kotak Biru (Style Baru) */
+  .btn-blue-icon { 
+    background: #3b82f6; color: white; border: none; padding: 0 15px; 
+    border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px;
+    height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: 0.2s; min-width: 40px;
+  }
+  .btn-blue-icon:hover { background: #2563eb; }
+
+  .kmb-transaction-group { 
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0; 
+    margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); 
+    animation: fadeIn 0.3s ease; 
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  
+  .kmb-group-header { 
+    background: #f8fafc; padding: 15px 20px; border-bottom: 1px solid #e2e8f0; 
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap:10px;
+  }
+  .kmb-info-utama { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
+  .kmb-badge-id { background: #dbeafe; color: #1e40af; padding: 5px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; }
+  .kmb-text-nama { font-weight: 600; color: #334155; font-size: 15px; }
+  .kmb-text-tgl { color: #64748b; font-size: 13px; margin-left: 10px;}
+
+  .kmb-btn-return-all {
+    background: #4f46e5; color: white; border: none; padding: 8px 15px; 
+    border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 5px; margin-left: auto;
+  }
+  .kmb-btn-return-all:hover { background: #4338ca; }
+
+  .kmb-group-items { width: 100%; border-collapse: collapse; }
+  .kmb-group-items td { padding: 15px 20px; border-bottom: 1px solid #f1f5f9; color: #334155; font-size: 14px; }
+  
+  .kmb-btn-return { background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .kmb-btn-return:hover { background: #059669; }
+
+  .kmb-history-card { background: white; padding: 25px; border-radius: 12px; border: 1px solid #eee; margin-top: 40px; }
+  .kmb-table-custom { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 600px; }
+  .kmb-table-custom th { background: #f8fafc; padding: 12px; text-align: left; color: #64748b; border-bottom: 2px solid #e2e8f0; }
+  .kmb-table-custom td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  .kmb-badge-green { background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; display: inline-block;}
+
+  .kmb-modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; backdrop-filter: blur(2px); }
+  .kmb-modal-box { background: white; width: 90%; max-width: 400px; margin: 10% auto; padding: 25px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+</style>
+
+<div class="header" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="page-title">Pengembalian Barang</div>
+    <button class="btn-blue-icon" onclick="kmbInitPage()" title="Refresh Data">🔄 Refresh</button>
+</div>
+
+<div class="pengembalian-container">
+  <div class="kmb-search-card">
+    <h3 style="margin-top:0; color:#1f2937;">🔍 Cari Data Peminjaman</h3>
+    <div class="kmb-search-box">
+      <input type="text" id="kmbKeyword" class="kmb-inp-search" placeholder="Ketik ID Transaksi atau Nama Peminjam..." onkeypress="if(event.key==='Enter') kmbCariData()">
+      <button class="kmb-btn-cari" onclick="kmbCariData()">Cari</button>
+    </div>
+  </div>
+
+  <div id="kmbResultArea"></div>
+  <!-- KARTU DAFTAR BARANG SEDANG DIPINJAM -->
+  <div class="kmb-history-card" style="margin-top: 25px; border-left: 4px solid #f59e0b; padding-left: 20px;">
+    <h3 style="color:#64748b; margin-top:0;">📋 Daftar Barang Sedang Dipinjam</h3>
+    <div style="overflow-x:auto;">
+      <table class="kmb-table-custom">
+        <thead>
+          <tr>
+            <th>ID Pinjam</th>
+            <th>Tanggal Pinjam</th>
+            <th>Peminjam</th>
+            <th>Barang</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="kmbBodyAktif">
+          <tr><td colspan="6" style="text-align:center;">⏳ Memuat data pinjaman aktif...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="kmb-history-card">
+    <h3 style="color:#64748b; margin-top:0; border-left:4px solid #10b981; padding-left:10px;">Riwayat Pengembalian Terakhir</h3>
+    <div style="overflow-x:auto;">
+      <table class="kmb-table-custom">
+        <thead><tr><th>ID Kembali</th><th>Tanggal</th><th>Peminjam</th><th>Barang</th><th>Status</th></tr></thead>
+        <tbody id="kmbBodyHistory"><tr><td colspan="5" style="text-align:center;">⏳ Memuat data...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="kmbModalReturn" class="kmb-modal-overlay">
+  <div class="kmb-modal-box">
+    <h3 style="margin-top:0;">Konfirmasi Pengembalian</h3>
+    <div style="background:#f0fdf4; padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid #dcfce7;">
+      <div id="kmbModalInfo" style="font-size:14px; color:#166534; line-height:1.6;"></div>
+    </div>
+    <div style="margin-bottom:15px;">
+      <label style="display:block; margin-bottom:5px; font-weight:500;">Tanggal Dikembalikan</label>
+      <input type="date" id="kmbTglKembali" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:6px;">
+    </div>
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button onclick="kmbProsesReturnFinal()" style="background:#10b981; color:white; border:none; padding:10px; border-radius:6px; flex:1; cursor:pointer;">Ya, Kembalikan</button>
+      <button onclick="kmbTutupModal()" style="background:#ef4444; color:white; border:none; padding:10px; border-radius:6px; flex:1; cursor:pointer;">Batal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let kmbBatchItems = []; 
+
+  function kmbInitPage() { 
+    kmbLoadRiwayatKembali(); 
+  }
+
+  function kmbCariData() {
+    const key = document.getElementById('kmbKeyword').value;
+    if(!key) return alert("Masukkan kata kunci!");
+    const resultArea = document.getElementById('kmbResultArea');
+    resultArea.innerHTML = "<div style='text-align:center; padding:20px; color:#666;'>⏳ Sedang mencari data...</div>";
+
+    google.script.run.withSuccessHandler(data => {
+      resultArea.innerHTML = "";
+      if (!data || data.length === 0) {
+        resultArea.innerHTML = "<div style='text-align:center; padding:20px; background:white; border-radius:12px; border:1px solid #eee;'>❌ Data tidak ditemukan / Semua sudah dikembalikan.</div>";
+        return;
+      }
+      
+      const groups = {};
+      data.forEach(row => {
+        const id = row[1];
+        if (!groups[id]) groups[id] = { id: id, peminjam: row[2], tglPinjam: row[14], items: [] };
+        groups[id].items.push(row);
+      });
+
+      Object.values(groups).forEach(group => {
+        let itemsHtml = "";
+        const allItemsData = JSON.stringify(group.items.map(i => ({ idPinjam: i[1], kodeAlat: i[5] })));
+        const escapedData = allItemsData.replace(/"/g, '&quot;'); 
+
+        group.items.forEach(item => {
+          const singleData = JSON.stringify([{ idPinjam: item[1], kodeAlat: item[5] }]).replace(/"/g, '&quot;');
+          itemsHtml += `
+            <tr>
+              <td style="width:15%; color:#64748b;">${item[5]} <br> <small>${item[9] || ''}</small></td>
+              <td>
+                <div style="font-weight:600; color:#0f172a;">${item[6]}</div>
+                <div style="font-size:12px; color:#64748b;">${item[8] || ''} - Qty: ${item[12] || 1}</div>
+              </td>
+              <td style="width:20%; text-align:right;">
+                <button class="kmb-btn-return" onclick="kmbBukaModal('${singleData}', '${group.peminjam}', '${item[6]}', true)">Kembalikan ↩️</button>
+              </td>
+            </tr>`;
+        });
+
+        let btnAllHtml = "";
+        if(group.items.length > 1) {
+             btnAllHtml = `<button class="kmb-btn-return-all" onclick="kmbBukaModal('${escapedData}', '${group.peminjam}', '${group.items.length} Barang', false)">
+                            📦 Kembalikan Semua (${group.items.length})
+                           </button>`;
+        }
+        
+        let tglPinjamShow = group.tglPinjam ? group.tglPinjam.toString().substring(0,10) : '-';
+
+        resultArea.innerHTML += `
+          <div class="kmb-transaction-group">
+            <div class="kmb-group-header">
+              <div class="kmb-info-utama">
+                <span class="kmb-badge-id">${group.id}</span>
+                <span class="kmb-text-nama">${group.peminjam}</span>
+                <span class="kmb-text-tgl">📅 ${tglPinjamShow}</span>
+              </div>
+              ${btnAllHtml}
+            </div>
+            <table class="kmb-group-items">${itemsHtml}</table>
+          </div>`;
+      });
+    }).cariPinjamanAktif(key);
+  }
+
+  function kmbBukaModal(jsonData, peminjam, namaBarang, isSingle) {
+    kmbBatchItems = JSON.parse(jsonData); 
+    let infoHtml = `<b>Peminjam:</b> ${peminjam}<br>`;
+    if (isSingle) infoHtml += `<b>Barang:</b> ${namaBarang}<br><b>Status:</b> Pengembalian Satuan`;
+    else infoHtml += `<b>Total:</b> ${namaBarang} (Semua item dalam transaksi ini)<br><b>Status:</b> Pengembalian Serentak`;
+    
+    document.getElementById('kmbModalInfo').innerHTML = infoHtml;
+    document.getElementById('kmbTglKembali').valueAsDate = new Date();
+    document.getElementById('kmbModalReturn').style.display = 'block';
+  }
+
+  function kmbTutupModal() { 
+    document.getElementById('kmbModalReturn').style.display = 'none'; 
+    kmbBatchItems = []; 
+  }
+
+  function kmbProsesReturnFinal() {
+    if(kmbBatchItems.length === 0) return;
+    const tgl = document.getElementById('kmbTglKembali').value;
+    const btn = document.querySelector('#kmbModalReturn button[onclick="kmbProsesReturnFinal()"]');
+    const txtAsli = btn.innerText; 
+    btn.innerText = "⏳ Memproses..."; btn.disabled = true;
+
+    const paket = { items: kmbBatchItems, tglKembali: tgl };
+
+    google.script.run.withSuccessHandler(res => {
+      alert(res); 
+      kmbTutupModal(); 
+      btn.innerText = txtAsli; btn.disabled = false;
+      kmbCariData(); 
+      kmbLoadRiwayatKembali();
+      kmbLoadPinjamanAktif(); 
+    }).prosesPengembalianBatch(paket); 
+  }
+
+  function kmbLoadRiwayatKembali() {
+    const tbody = document.getElementById('kmbBodyHistory');
+    google.script.run.withSuccessHandler(data => {
+      tbody.innerHTML = "";
+      if(!data || data.length === 0) { 
+        tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding:15px; color:#aaa;'>Belum ada riwayat pengembalian.</td></tr>"; return; 
+      }
+      const historyData = data.slice(0, 10);
+      historyData.forEach(r => {
+        let tglKembali = r[11]; 
+        if(tglKembali instanceof Date) tglKembali = tglKembali.toLocaleDateString("id-ID");
+        else if(typeof tglKembali === 'string' && tglKembali.length >= 10) tglKembali = tglKembali.substring(0, 10);
+
+        tbody.innerHTML += `<tr>
+            <td><b>${r[2]}</b><br><small style="color:#64748b;">Ref: ${r[1]}</small></td>
+            <td>${tglKembali}</td>
+            <td>${r[3]}</td>
+            <td><b>${r[5]}</b><br><small>${r[6] || '-'}</small></td>
+            <td><span class="kmb-badge-green">✅ ${r[12] || 'Dikembalikan'}</span></td>
+          </tr>`;
+      });
+    }).getRiwayatPengembalian();
+  }
+
+  function kmbLoadPinjamanAktif() {
+    const tbody = document.getElementById('kmbBodyAktif');
+    tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;'>⏳ Memuat data pinjaman aktif...</td></tr>";
+
+    // Memanggil fungsi cariPinjamanAktif dari Kode.gs dengan kata kunci kosong ("") untuk memanggil semua data yang statusnya "Dipinjam"
+    google.script.run.withSuccessHandler(data => {
+      tbody.innerHTML = "";
+      if (!data || data.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='6' style='text-align:center; padding:15px; color:#aaa;'>🎉 Tidak ada barang yang sedang dipinjam saat ini.</td></tr>";
+        return;
+      }
+
+      // Menampilkan dari yang paling baru dipinjam (dibalik urutannya)
+      const activeData = data.reverse();
+      
+      activeData.forEach(r => {
+        // Data untuk dikirim ke modal jika tombol 'Kembalikan' ditekan
+        const singleData = JSON.stringify([{ idPinjam: r[1], kodeAlat: r[5] }]).replace(/"/g, '&quot;');
+        
+        // Memotong jam pada tanggal jika terlalu panjang
+        let tglPinjam = r[14] ? r[14].toString().substring(0, 10) : '-';
+
+        tbody.innerHTML += `<tr>
+            <td><b>${r[1]}</b></td>
+            <td>📅 ${tglPinjam}</td>
+            <td>${r[2]}<br><small style="color:#64748b;">${r[3] || '-'}</small></td>
+            <td><b>${r[6]}</b><br><small>${r[9] || ''} - Qty: ${r[12]}</small></td>
+            <td><span style="background:#fee2e2; color:#991b1b; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:600;">Dipinjam</span></td>
+            <td>
+              <button class="kmb-btn-return" onclick="kmbBukaModal('${singleData}', '${r[2]}', '${r[6]}', true)">Kembalikan ↩️</button>
+            </td>
+          </tr>`;
+      });
+    }).cariPinjamanAktif(""); 
+  }
+  
+  function kmbInitPage() { 
+    kmbLoadRiwayatKembali(); 
+    kmbLoadPinjamanAktif(); // 👈 TAMBAHKAN BARIS INI
+  }
+</script>

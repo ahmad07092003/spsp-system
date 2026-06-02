@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --sidebar-bg: #101a5e; --main-bg: #f3f4f6; --text-dark: #1f2937; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; font-family: 'Poppins', sans-serif; background-color: var(--main-bg); display: flex; height: 100vh; overflow: hidden; }
+    
+    /* SIDEBAR */
+    .sidebar { width: 260px; background-color: var(--sidebar-bg); color: white; display: flex; flex-direction: column; padding: 20px; flex-shrink: 0; height: 100vh; transition: 0.3s;}
+    .logo-section { text-align: center; margin-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; flex-shrink: 0;}
+    .menu-group { flex-grow: 1; overflow-y: auto; }
+    
+    /* GAYA MENU BIASA */
+    .menu-item { display: flex; align-items: center; padding: 12px 15px; margin-bottom: 8px; border-radius: 8px; cursor: pointer; transition: 0.3s; font-size: 14px; }
+    .menu-item:hover { background-color: rgba(255,255,255,0.1); }
+    .menu-item.active { background-color: #3b82f6; font-weight: 600; }
+    .icon { margin-right: 12px; }
+
+    /* --- GAYA UNTUK MENU LIPAT (ACCORDION) --- */
+    .menu-group-header {
+      padding: 12px 15px;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      margin-bottom: 5px;
+      transition: 0.3s;
+      border-radius: 8px;
+    }
+    .menu-group-header:hover {
+      background-color: rgba(255,255,255,0.05);
+      color: #ffffff;
+    }
+    .menu-group-header .icon-arrow {
+      font-size: 10px;
+      transition: transform 0.3s ease;
+    }
+    /* Memutar panah ke atas saat menu terbuka */
+    .menu-group-header.active .icon-arrow {
+      transform: rotate(180deg);
+    }
+    
+    /* Container Anak Menu */
+    .sub-menu-list {
+      display: none; /* Sembunyikan default */
+      flex-direction: column;
+    }
+    .sub-menu-list.show {
+      display: flex; /* Munculkan saat active */
+    }
+    .sub-menu-list .menu-item {
+      padding-left: 35px; /* Menu agak menjorok ke dalam */
+      font-size: 13px;
+    }
+
+    /* FOOTER */
+    .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .contact-btn { background: rgba(255,255,255,0.1); color: #fbbf24; font-weight: 500; }
+
+    /* MAIN CONTENT */
+    .main-content { flex-grow: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; }
+    .page-section { display: none; height: 100%; flex-direction: column; }
+    .page-section.active { display: flex; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .page-title { font-size: 24px; font-weight: 600; color: var(--text-dark); }
+    
+    /* LOGIN MODAL (FULL SCREEN) */
+    .login-overlay { 
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: #101a5e; z-index: 10000; display: flex; 
+        align-items: center; justify-content: center; 
+    }
+    .login-box { 
+        background: white; width: 90%; max-width: 400px; padding: 40px; 
+        border-radius: 16px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3); 
+    }
+    .role-btn {
+        display: block; width: 100%; padding: 15px; margin-bottom: 15px;
+        border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer;
+        font-weight: 600; font-size: 15px; background: white; color: #333;
+        transition: 0.2s;
+    }
+    .role-btn:hover { border-color: #3b82f6; color: #3b82f6; background: #eff6ff; }
+    .role-btn.admin { background: #3b82f6; color: white; border: none; }
+    .role-btn.admin:hover { background: #2563eb; }
+    
+    /* Hide Elements by default */
+    .admin-only { display: none !important; } 
+  </style>
+
+  <script>
+    // VARIABLE GLOBAL UNTUK MENYIMPAN PERAN USER
+    let CURRENT_ROLE = 'user'; 
+
+    function switchPage(pageId, element) {
+      const pages = document.querySelectorAll('.page-section');
+      pages.forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + pageId).classList.add('active');
+      
+      const menus = document.querySelectorAll('.menu-item');
+      menus.forEach(m => m.classList.remove('active'));
+      
+      if(element.classList.contains('menu-item') && !element.classList.contains('contact-btn')) {
+        element.classList.add('active');
+      }
+    }
+
+    // --- FUNGSI KLIK BUKA-TUTUP MENU LIPAT ---
+    function toggleMenuGroup(id, el) {
+      const targetGroup = document.getElementById(id);
+      targetGroup.classList.toggle('show');
+      el.classList.toggle('active');
+    }
+
+    // --- FUNGSI LOGIN ---
+    function showLogin() {
+        document.getElementById('loginOverlay').style.display = 'flex';
+    }
+
+    function loginAs(role) {
+        if(role === 'admin') {
+            const pass = prompt("Masukkan Password Admin:");
+            if(pass === "admin123") { // Ganti password di sini
+                CURRENT_ROLE = 'admin';
+                applyRoleAccess();
+                document.getElementById('loginOverlay').style.display = 'none';
+                alert("Selamat datang, Admin! 👨‍💼");
+            } else {
+                alert("Password salah!");
+            }
+        } else {
+            CURRENT_ROLE = 'user';
+            applyRoleAccess();
+            document.getElementById('loginOverlay').style.display = 'none';
+            alert("Selamat datang! Anda masuk mode Peminjaman. 👋");
+        }
+    }
+
+    function applyRoleAccess() {
+        const adminMenus = document.querySelectorAll('.menu-admin-only');
+        
+        if(CURRENT_ROLE === 'user') {
+            adminMenus.forEach(el => el.style.display = 'none');
+            switchPage('peminjaman', document.getElementById('menuPeminjaman'));
+        } else {
+            adminMenus.forEach(el => el.style.display = 'flex');
+            switchPage('data-peralatan', document.getElementById('menuDataPeralatan'));
+        }
+
+        sessionStorage.setItem('spsp_role', CURRENT_ROLE);
+        
+        if(typeof loadDataAlat === 'function') loadDataAlat(); 
+    }
+
+    function logout() {
+        sessionStorage.removeItem('spsp_role');
+        location.reload();
+    }
+
+    window.onload = function() {
+        const savedRole = sessionStorage.getItem('spsp_role');
+        if(savedRole) {
+            CURRENT_ROLE = savedRole;
+            applyRoleAccess();
+            document.getElementById('loginOverlay').style.display = 'none';
+        }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="loginOverlay" class="login-overlay">
+      <div class="login-box">
+          <div style="font-size: 50px; margin-bottom: 20px;">🏫</div>
+          <h2 style="margin-top:0; color:#1e293b;">Sistem Inventaris SPSP</h2>
+          <p style="color:#64748b; margin-bottom:30px;">Silakan pilih akses masuk Anda</p>
+          
+          <button class="role-btn" onclick="loginAs('user')">👤 Masuk sebagai Pegawai (Peminjaman)</button>
+          <button class="role-btn admin" onclick="loginAs('admin')">🔐 Masuk sebagai Admin</button>
+      </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="logo-section">
+       <div style="width: 70px; height: 70px; background: rgba(255,255,255,0.1); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 35px; border: 2px solid rgba(255,255,255,0.2);">
+         🏫
+       </div>
+       <div style="font-weight:700; font-size: 18px; letter-spacing: 1px; color: white;">SPSP</div>
+       <div style="font-size: 11px; opacity: 0.6; letter-spacing: 0.5px; margin-top: 2px;">BBPPVP BEKASI</div>
+    </div>
+    
+    <div class="menu-group">
+      
+      <div class="menu-group-header active" onclick="toggleMenuGroup('group-alat', this)">
+        <span>Inventaris Alat</span>
+        <span class="icon-arrow">▼</span>
+      </div>
+      <div id="group-alat" class="sub-menu-list show">
+        <div id="menuDataPeralatan" class="menu-item active" onclick="switchPage('data-peralatan', this)"><span class="icon">🛠️</span> Data Peralatan</div>
+        <div id="menuPeminjaman" class="menu-item" onclick="switchPage('peminjaman', this)"><span class="icon">🛒</span> Peminjaman</div>
+        <div class="menu-item menu-admin-only" onclick="switchPage('pengembalian', this)"><span class="icon">📦</span> Pengembalian</div>
+      </div>
+
+      <div class="menu-group-header menu-admin-only" onclick="toggleMenuGroup('group-bahan', this)">
+        <span>Bahan Habis Pakai</span>
+        <span class="icon-arrow">▼</span>
+      </div>
+      <div id="group-bahan" class="sub-menu-list">
+        <div class="menu-item menu-admin-only" onclick="switchPage('stok-bahan', this)"><span class="icon">🗄️</span> Stok Bahan</div>
+        <div class="menu-item menu-admin-only" onclick="switchPage('pengeluaran-bahan', this)"><span class="icon">📤</span> Pengeluaran Bahan</div>
+        <div class="menu-item menu-admin-only" onclick="switchPage('laporan', this)"><span class="icon">📜</span> Laporan Transaksi</div>
+      </div>
+      
+      <div class="menu-group-header menu-admin-only" onclick="toggleMenuGroup('group-bmn', this)">
+        <span>Inventaris BMN</span>
+        <span class="icon-arrow">▼</span>
+      </div>
+      <div id="group-bmn" class="sub-menu-list">
+        <div class="menu-item menu-admin-only" onclick="switchPage('seragam', this)"><span class="icon">👔</span> Seragam</div>
+        
+        <div class="menu-item menu-admin-only" onclick="switchPage('atk-ujk', this)"><span class="icon">✏️</span> ATK UJK</div>
+        <div class="menu-item menu-admin-only" onclick="switchPage('baju-olahraga', this)"><span class="icon">👕</span> Baju Olahraga</div>
+        <div class="menu-item menu-admin-only" onclick="switchPage('sepatu-safety', this)"><span class="icon">🥾</span> Sepatu Safety</div>
+        <div class="menu-item menu-admin-only" onclick="switchPage('perlengkapan-pbk', this)"><span class="icon">🎒</span> Perlengkapan PBK</div>
+        <div class="menu-item menu-admin-only" onclick="switchPage('form-pengeluaran', this)" style="background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; margin-top:10px;"><span class="icon">📤</span> Form Pengeluaran</div>
+      </div>
+
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="menu-item contact-btn" onclick="logout()">
+        <span class="icon">🚪</span> Keluar / Ganti Akun
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div id="page-data-peralatan" class="page-section active"><?!= include('DataPeralatan'); ?></div>
+    
+    <div id="page-peminjaman" class="page-section"><?!= include('Peminjaman'); ?></div>
+    <div id="page-pengembalian" class="page-section"><?!= include('Pengembalian'); ?></div>
+    
+    <div id="page-stok-bahan" class="page-section"><?!= include('StokBahan'); ?></div>
+    <div id="page-pengeluaran-bahan" class="page-section"><?!= include('PengeluaranBahan'); ?></div>
+    
+    <div id="page-seragam" class="page-section"><?!= include('Seragam'); ?></div>
+    <div id="page-atk-ujk" class="page-section"><?!= include('AtkUjk'); ?></div>
+    <div id="page-baju-olahraga" class="page-section"><?!= include('BajuOlahraga'); ?></div>
+    <div id="page-sepatu-safety" class="page-section"><?!= include('SepatuSafety'); ?></div>
+    <div id="page-perlengkapan-pbk" class="page-section"><?!= include('PerlengkapanPBK'); ?></div>
+    <div id="page-form-pengeluaran" class="page-section"><?!= include('FormPengeluaran'); ?></div>
+    <div id="page-laporan" class="page-section"><?!= include('Laporan'); ?></div>
+  </div>
+
+</body>
+</html>

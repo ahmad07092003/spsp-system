@@ -1,0 +1,537 @@
+<style>
+  /* =========================================
+     1. LAYOUT & CONTAINER
+     ========================================= */
+  .page-container {
+    display: flex; flex-direction: column; gap: 20px; height: 100%;
+    font-family: 'Poppins', sans-serif;
+  }
+  .header-section { display: flex; justify-content: space-between; align-items: center; }
+  .page-title { font-size: 24px; font-weight: 700; color: #1e293b; margin: 0; }
+
+  .main-card {
+    background: white; border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+    display: flex; flex-direction: column; flex-grow: 1;
+    overflow: hidden; max-height: calc(100vh - 100px);
+  }
+
+  /* =========================================
+     2. TOOLBAR & INPUTS
+     ========================================= */
+  .toolbar {
+    padding: 20px; border-bottom: 1px solid #f1f5f9;
+    display: flex; gap: 15px; align-items: center; background: white;
+  }
+  .search-input-wrapper { flex-grow: 1; position: relative; }
+  .form-input-search {
+    width: 100%; padding: 10px 15px 10px 40px;
+    border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 14px;
+  }
+  .search-input-wrapper::before {
+    content: "🔍"; position: absolute; left: 12px; top: 50%;
+    transform: translateY(-50%); opacity: 0.5;
+  }
+
+  /* FORM ELEMENTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+  .form-group { margin-bottom: 15px; }
+  .form-label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 12px; color: #475569; }
+  
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid #cbd5e1; border-radius: 6px;
+    outline: none; font-size: 13px; box-sizing: border-box;
+    transition: 0.2s; font-family: 'Poppins', sans-serif;
+  }
+  .form-input:focus, .form-textarea:focus { border-color: #3b82f6; }
+  
+  /* TEXTAREA KHUSUS */
+  .form-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+  /* =========================================
+     3. BUTTONS
+     ========================================= */
+  .btn {
+    border: none; padding: 10px 20px; border-radius: 8px;
+    cursor: pointer; font-weight: 600; font-size: 13px;
+    display: flex; align-items: center; gap: 8px; transition: all 0.2s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+  .btn-add { background: #10b981; color: white; }
+  
+  .btn-blue-icon {
+    background: #3b82f6; color: white; border: none; padding: 0 15px;
+    border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px;
+    height: 40px; min-width: 40px; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .btn-blue-icon:hover { background: #2563eb; transform: translateY(-2px); }
+
+  .btn-action-small {
+    border: none; padding: 6px 12px; font-size: 11px; border-radius: 6px;
+    color: white; cursor: pointer; transition: all 0.2s; font-weight: 500;
+  }
+  .btn-edit { background: #f59e0b; }
+  .btn-edit:hover { background: #d97706; transform: translateY(-2px); }
+  .btn-history { background: #3b82f6; margin-left: 5px; }
+  .btn-history:hover { background: #2563eb; transform: translateY(-2px); }
+
+  /* =========================================
+     4. TABLE STYLES
+     ========================================= */
+  .table-scroll-area { overflow: auto; flex-grow: 1; }
+  .alat-table { width: 100%; border-collapse: collapse; min-width: 1300px; }
+  .alat-table th {
+    background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
+    padding: 14px 15px; text-align: left; border-bottom: 2px solid #e2e8f0;
+    position: sticky; top: 0; z-index: 10; white-space: nowrap;
+  }
+  .alat-table td {
+    padding: 12px 15px; border-bottom: 1px solid #f1f5f9;
+    color: #334155; font-size: 13px; vertical-align: middle;
+  }
+  .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; min-width: 25px; text-align: center; }
+  .badge-baik { background: #dcfce7; color: #166534; }
+  .badge-rusak { background: #fee2e2; color: #991b1b; }
+
+  /* THUMBNAIL FOTO DI TABEL */
+  .thumb-img {
+    width: 50px; height: 50px; object-fit: cover;
+    border-radius: 8px; border: 1px solid #e2e8f0;
+    cursor: zoom-in; transition: 0.2s; background: white;
+  }
+  .thumb-img:hover { border-color: #3b82f6; transform: scale(1.5); z-index:99; position:relative; }
+  .no-img {
+    width: 50px; height: 50px; background: #f1f5f9; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #cbd5e1; font-size: 20px;
+  }
+
+  /* =========================================
+     5. MODAL & UPLOAD
+     ========================================= */
+  .modal-overlay-alat {
+    display: none; position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7);
+    z-index: 2000; backdrop-filter: blur(4px);
+  }
+  .modal-box-alat {
+    background: white; width: 90%; max-width: 700px;
+    margin: 3% auto; padding: 30px; border-radius: 16px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* AREA UPLOAD FOTO */
+  .upload-area {
+    background: #f8fafc; padding: 20px; border-radius: 12px;
+    border: 2px dashed #cbd5e1; text-align: center; margin-bottom: 20px;
+    transition: 0.2s; position: relative;
+  }
+  .upload-area:hover { border-color: #3b82f6; background: #eff6ff; }
+</style>
+
+<div class="page-container">
+  <div class="header-section">
+    <h2 class="page-title">Data Inventaris Peralatan</h2>
+  </div>
+
+  <div class="main-card">
+    <div class="toolbar">
+      <div class="search-input-wrapper">
+        <input type="text" id="cariAlat" class="form-input-search" placeholder="Cari Nama Alat, Kode, Merk, atau NUP..." onkeyup="filterAlat()">
+      </div>
+      <button class="btn-blue-icon" onclick="loadDataAlat()" title="Refresh Data">🔄 Refresh</button>
+      <button class="btn btn-add" onclick="bukaModalAlat()">+ Tambah Alat</button>
+    </div>
+
+    <div class="table-scroll-area">
+      <table class="alat-table">
+        <thead>
+          <tr>
+            <th style="width: 70px;">Foto</th>
+            <th>Kode Alat</th>
+            <th>Nama Alat</th>
+            <th>Kategori</th>
+            <th>Merk</th>
+            <th>Spek</th>
+            <th style="color:#0ea5e9;">Kode BMN</th>
+            <th style="color:#0ea5e9;">NUP</th>
+            <th>Lokasi</th>
+            <th class="text-center">Baik</th>
+            <th class="text-center">Rusak</th>
+            <th>Satuan</th>
+            <th style="color:#0ea5e9;">Tahun</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="bodyAlat">
+          <tr><td colspan="14" style="text-align:center; padding: 40px; color:#64748b;">⏳ Memuat data...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="modalAlatWrapper" class="modal-overlay-alat">
+  <div class="modal-box-alat">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; border-bottom:1px solid #f1f5f9; padding-bottom:15px;">
+        <h3 style="margin:0; font-size:20px; color:#1e293b;">🛠️ Kelola Data Alat</h3>
+        <span onclick="tutupModalAlat()" style="cursor:pointer; font-size:20px; color:#94a3b8; transition:0.2s;">✕</span>
+    </div>
+    
+    <div class="upload-area">
+        <label class="form-label" style="font-size:13px; margin-bottom:10px; cursor:pointer;">
+            📸 Klik tombol di bawah untuk Upload Foto
+        </label>
+        <input type="file" id="alatFoto" accept="image/*" style="display:none;" onchange="previewImage(this)">
+        <input type="button" value="Pilih File Foto" onclick="document.getElementById('alatFoto').click()" style="padding:8px 15px; cursor:pointer; margin-bottom:5px; background:#e2e8f0; border:none; border-radius:5px; font-weight:600;">
+        
+        <input type="hidden" id="alatFotoLama">
+        <div id="previewFotoArea" style="margin-top:10px;">
+            <span style="font-size:12px; color:#64748b;">Belum ada foto dipilih</span>
+        </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Kode Alat (ID Lokal)</label>
+        <input id="alatKode" class="form-input" placeholder="Misal: HT-KP-001">
+        <small style="color:red; display:none; font-size:11px; margin-top:4px;" id="warnEditAlat">⚠️ Mode Edit: Kode tidak bisa diubah</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nama Barang</label>
+        <input id="alatNama" class="form-input" placeholder="Misal: Kunci Pas">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Kategori</label>
+        <select id="alatKategori" class="form-select">
+          <option>Hand Tools</option>
+          <option>Power Tools</option>
+          <option>Measuring Tools</option>
+          <option>Electrical</option>
+          <option>IT & Komputer</option>
+          <option>Lainnya</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Merk</label>
+        <input id="alatMerk" class="form-input">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Spesifikasi (Bisa Enter untuk Baris Baru)</label>
+      <textarea id="alatSpek" class="form-textarea" placeholder="Contoh: \n1. Obeng (+)\n2. Obeng (-)"></textarea>
+    </div>
+
+    <div class="grid-3" style="background:#f0f9ff; padding:15px; border-radius:10px; border:1px dashed #bae6fd; margin-bottom:20px;">
+        <div class="form-group" style="margin:0;">
+            <label class="form-label" style="color:#0284c7;">Kode BMN</label>
+            <input id="alatKodeBarang" class="form-input" placeholder="Kode Aset">
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label class="form-label" style="color:#0284c7;">NUP</label>
+            <input id="alatNup" class="form-input" placeholder="No. Urut">
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label class="form-label" style="color:#0284c7;">Tahun Perolehan</label>
+            <input type="number" id="alatTahun" class="form-input" placeholder="2025">
+        </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Lokasi Simpan</label>
+        <input id="alatLokasi" class="form-input" placeholder="Rak/Lemari">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Satuan</label>
+        <input id="alatSatuan" class="form-input" placeholder="Pcs/Set/Unit">
+      </div>
+    </div>
+
+    <div style="background:#f8fafc; padding:15px; border-radius:10px; border:1px solid #e2e8f0;">
+        <label class="form-label" style="margin-bottom:10px;">Jumlah Stok:</label>
+        <div class="grid-2">
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Kondisi Baik</label>
+                <input type="number" id="alatBaik" class="form-input" value="0">
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Kondisi Rusak</label>
+                <input type="number" id="alatRusak" class="form-input" value="0" style="background:#fff1f1; border-color:#fecaca;">
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:30px; justify-content: flex-end;">
+      <button class="btn" onclick="tutupModalAlat()" style="background:#f1f5f9; color:#475569;">Batal</button>
+      <button class="btn" onclick="simpanAlat()" style="background:#10b981; color:white;" id="btnSimpanAlat">Simpan Data</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalHistory" class="modal-overlay-alat">
+  <div class="modal-box-alat" style="max-width:700px;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+        <h3 style="margin:0;">📜 Riwayat Peminjaman</h3>
+        <span onclick="document.getElementById('modalHistory').style.display='none'" style="cursor:pointer; font-size:20px;">✕</span>
+    </div>
+    <div id="historyContent" style="max-height:400px; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<script>
+  let rawDataAlat = [];
+
+  function loadDataAlat() {
+    document.getElementById('bodyAlat').innerHTML = "<tr><td colspan='14' style='text-align:center; padding:40px; color:#64748b;'>⏳ Mengambil data terbaru...</td></tr>";
+    
+    // Cek Role
+    if (typeof CURRENT_ROLE !== 'undefined' && CURRENT_ROLE === 'user') {
+        document.querySelector('.btn-add').style.display = 'none';
+    } else {
+        const btnAdd = document.querySelector('.btn-add');
+        if(btnAdd) btnAdd.style.display = 'flex';
+    }
+
+    google.script.run.withSuccessHandler(data => {
+      rawDataAlat = data;
+      renderTableAlat(data);
+    }).getDataPeralatan(); 
+  }
+
+  function renderTableAlat(data) {
+    const tbody = document.getElementById('bodyAlat');
+    tbody.innerHTML = "";
+    if (!data || data.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='14' style='text-align:center; padding:30px;'>Data Kosong.</td></tr>";
+      return;
+    }
+
+    const isUser = (typeof CURRENT_ROLE !== 'undefined' && CURRENT_ROLE === 'user');
+
+    data.forEach(r => {
+      let actionButtons = isUser ? 
+          `<span style="color:#ccc; font-size:12px;">🔒</span>` :
+          `<div style="display:flex; gap:5px;">
+              <button class="btn-action-small btn-edit" onclick="editAlat('${r[1]}')">Edit</button>
+              <button class="btn-action-small btn-history" onclick="showHistory('${r[1]}', '${r[2]}')">History</button>
+           </div>`;
+
+      // LOGIKA TAMPIL FOTO (Index 14)
+      let urlFoto = r[14];
+      let fotoHtml = `<div class="no-img">📷</div>`;
+      if (urlFoto && urlFoto.includes("http")) {
+          fotoHtml = `<img src="${urlFoto}" class="thumb-img" onclick="window.open('${urlFoto}','_blank')" title="Klik untuk perbesar">`;
+      }
+
+      // Format Spek (Newlines)
+      let spekTampil = r[5] ? r[5].replace(/\n/g, "<br>") : "-";
+
+      tbody.innerHTML += `
+        <tr>
+          <td>${fotoHtml}</td> 
+          <td><b>${r[1]}</b></td>
+          <td>${r[2]}</td>
+          <td>${r[3]}</td>
+          <td>${r[4]}</td>
+          <td style="font-size:12px; color:#64748b; white-space: pre-wrap;">${spekTampil}</td> 
+          <td style="color:#0284c7; font-weight:500;">${r[6]}</td> 
+          <td style="color:#0284c7; font-weight:500;">${r[7]}</td>
+          <td>${r[8]}</td>
+          <td style="text-align:center"><span class="badge badge-baik">${r[11]}</span></td>  
+          <td style="text-align:center"><span class="badge badge-rusak">${r[12]}</span></td> 
+          <td>${r[10]}</td>
+          <td>${r[13]}</td> 
+          <td>${actionButtons}</td>
+        </tr>`;
+    });
+  }
+
+  // --- PREVIEW FOTO UPLOAD ---
+  function previewImage(input) {
+      const previewDiv = document.getElementById('previewFotoArea');
+      if (input.files && input.files[0]) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+              previewDiv.innerHTML = `
+                <img src="${e.target.result}" style="height:120px; border-radius:8px; border:1px solid #ddd; margin-top:5px; object-fit:cover;">
+                <div style="font-size:11px; color:green; margin-top:5px;">✅ Foto "${input.files[0].name}" siap diupload.</div>
+              `;
+          }
+          reader.readAsDataURL(input.files[0]);
+      } else {
+          previewDiv.innerHTML = `<span style="font-size:12px; color:#64748b;">Belum ada foto dipilih</span>`;
+      }
+  }
+
+  function filterAlat() {
+    const key = document.getElementById('cariAlat').value.toLowerCase();
+    const filtered = rawDataAlat.filter(r => 
+        String(r[1]).toLowerCase().includes(key) || 
+        String(r[2]).toLowerCase().includes(key) || 
+        String(r[4]).toLowerCase().includes(key) || 
+        String(r[6]).toLowerCase().includes(key) || 
+        String(r[7]).toLowerCase().includes(key)
+    );
+    renderTableAlat(filtered);
+  }
+
+  function resetFormAlat() {
+    const ids = ['alatKode','alatNama','alatMerk','alatSpek','alatKodeBarang','alatNup','alatTahun','alatLokasi','alatSatuan','alatFoto','alatFotoLama'];
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.value = "";
+    });
+    document.getElementById('alatKategori').value = "Hand Tools";
+    document.getElementById('alatBaik').value = "0";
+    document.getElementById('alatRusak').value = "0";
+    document.getElementById('previewFotoArea').innerHTML = `<span style="font-size:12px; color:#64748b;">Belum ada foto dipilih</span>`;
+  }
+
+  function bukaModalAlat() {
+    resetFormAlat();
+    document.getElementById('alatKode').readOnly = false;
+    document.getElementById('warnEditAlat').style.display = 'none';
+    document.getElementById('modalAlatWrapper').style.display = 'block';
+  }
+  
+  function tutupModalAlat() { 
+    document.getElementById('modalAlatWrapper').style.display = 'none'; 
+  }
+
+  function editAlat(kode) {
+    const d = rawDataAlat.find(r => r[1] == kode);
+    if(!d) return;
+
+    // Reset form dulu supaya bersih
+    resetFormAlat();
+
+    document.getElementById('alatKode').value = d[1];
+    document.getElementById('alatNama').value = d[2];
+    document.getElementById('alatKategori').value = d[3];
+    document.getElementById('alatMerk').value = d[4];
+    document.getElementById('alatSpek').value = d[5];
+    document.getElementById('alatKodeBarang').value = d[6];
+    document.getElementById('alatNup').value = d[7];
+    document.getElementById('alatLokasi').value = d[8];
+    document.getElementById('alatSatuan').value = d[10];
+    document.getElementById('alatBaik').value = d[11];
+    document.getElementById('alatRusak').value = d[12];
+    document.getElementById('alatTahun').value = d[13];
+    
+    // TAMPILKAN FOTO LAMA DI MODAL
+    document.getElementById('alatFotoLama').value = d[14];
+    if(d[14] && d[14] !== "") {
+        document.getElementById('previewFotoArea').innerHTML = `
+            <img src="${d[14]}" style="height:120px; border-radius:8px; border:1px solid #ddd; margin-top:5px; object-fit:cover;">
+            <div style="font-size:11px; color:#64748b; margin-top:5px;">Foto saat ini (Upload baru untuk mengganti)</div>
+        `;
+    } else {
+        document.getElementById('previewFotoArea').innerHTML = `<span style="font-size:12px; color:#64748b;">Tidak ada foto sebelumnya</span>`;
+    }
+
+    document.getElementById('alatKode').readOnly = true;
+    document.getElementById('warnEditAlat').style.display = 'block';
+    document.getElementById('modalAlatWrapper').style.display = 'block';
+  }
+
+  function simpanAlat() {
+    const fileInput = document.getElementById('alatFoto');
+    const file = fileInput.files[0];
+
+    const form = {
+      kode: document.getElementById('alatKode').value,
+      nama: document.getElementById('alatNama').value,
+      kategori: document.getElementById('alatKategori').value,
+      merk: document.getElementById('alatMerk').value,
+      spek: document.getElementById('alatSpek').value,
+      kodeBarang: document.getElementById('alatKodeBarang').value,
+      nup: document.getElementById('alatNup').value,
+      tahun: document.getElementById('alatTahun').value,
+      lokasi: document.getElementById('alatLokasi').value,
+      baik: document.getElementById('alatBaik').value,
+      rusak: document.getElementById('alatRusak').value,
+      satuan: document.getElementById('alatSatuan').value,
+      fotoLama: document.getElementById('alatFotoLama').value
+    };
+
+    if(!form.kode || !form.nama) return alert("Kode dan Nama wajib diisi!");
+    
+    const btn = document.getElementById('btnSimpanAlat');
+    btn.innerText = "⏳ Memproses..."; btn.disabled = true;
+
+    const kirimData = () => {
+        google.script.run
+          .withSuccessHandler(res => {
+            alert(res);
+            btn.innerText = "Simpan Data"; btn.disabled = false;
+            tutupModalAlat();
+            loadDataAlat(); 
+          })
+          .withFailureHandler(err => {
+             alert("Error: " + err);
+             btn.innerText = "Simpan Data"; btn.disabled = false;
+          })
+          .simpanMasterAlat(form);
+    };
+
+    if (file) {
+        if (file.size > 4 * 1024 * 1024) { 
+            alert("Ukuran foto terlalu besar! Maksimal 2MB.");
+            btn.innerText = "Simpan Data"; btn.disabled = false;
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            form.fotoData = e.target.result.split(',')[1];
+            form.fotoName = file.name;
+            form.fotoMime = file.type;
+            kirimData(); 
+        };
+        reader.readAsDataURL(file);
+    } else {
+        kirimData(); 
+    }
+  }
+
+  function showHistory(kode, nama) {
+    const el = document.getElementById('historyContent');
+    el.innerHTML = "⏳ Memuat riwayat " + nama + "...";
+    document.getElementById('modalHistory').style.display = 'block';
+    
+    google.script.run.withSuccessHandler(data => {
+        if(!data || data.length === 0) {
+            el.innerHTML = "<div style='text-align:center; padding:30px; color:#64748b;'>Belum ada riwayat peminjaman untuk alat ini.</div>";
+        } else {
+            let html = "<table style='width:100%; border-collapse:collapse; font-size:13px;'>";
+            html += "<tr style='background:#f1f5f9; text-align:left; color:#64748b;'> <th style='padding:10px;'>Peminjam</th> <th>Bagian</th> <th>Tgl Pinjam</th> <th>Tgl Kembali</th> <th>Status</th> </tr>";
+            data.forEach(r => {
+               let color = r.status === 'Dipinjam' ? '#dc2626' : '#16a34a'; 
+               let bgBadge = r.status === 'Dipinjam' ? '#fee2e2' : '#dcfce7'; 
+               html += `<tr style='border-bottom:1px solid #f1f5f9;'>
+                   <td style='padding:10px;'><b>${r.peminjam}</b></td>
+                   <td>${r.bagian || '-'}</td>
+                   <td>${r.tglPinjam}</td>
+                   <td>${r.tglKembali}</td>
+                   <td><span style='background:${bgBadge}; color:${color}; padding:3px 8px; border-radius:4px; font-weight:600; font-size:11px;'>${r.status}</span></td>
+               </tr>`; 
+            });
+            html += "</table>";
+            el.innerHTML = html;
+        }
+    }).getHistoryItem(kode);
+  }
+
+  loadDataAlat();
+</script>

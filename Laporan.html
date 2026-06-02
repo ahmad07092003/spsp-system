@@ -1,0 +1,178 @@
+<style>
+  /* --- STYLE DASAR --- */
+  .filter-box { 
+    background: white; padding: 20px; border-radius: 12px; border: 1px solid #eee; 
+    margin-bottom: 20px; display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap; 
+  }
+  .table-container { 
+    background: white; padding: 20px; border-radius: 12px; border: 1px solid #eee; overflow-x: auto; 
+  }
+  .laporan-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  .laporan-table th { background: #f8fafc; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; font-weight: 600; color: #475569; }
+  .laporan-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  
+  .badge-in { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 0.85rem; }
+  .badge-out { background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 0.85rem; }
+  
+  .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px; }
+  .form-label { font-size: 0.85rem; font-weight: 600; color: #64748b; }
+  .form-input { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; height: 42px; box-sizing: border-box;}
+  
+  .btn-refresh { background: #10b981; color: white; border: none; width: 42px; height: 42px; border-radius: 8px; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center;}
+  .btn-refresh:hover { background: #059669; }
+</style>
+
+<div class="header"><div class="page-title">📜 Laporan Riwayat Transaksi</div></div>
+
+<div class="filter-box">
+  <div class="form-group" style="flex: 2;">
+    <label class="form-label">Cari Nama Barang / Kode</label>
+    <input type="text" id="filterNama" class="form-input" placeholder="Contoh: Stop Valve..." onkeyup="prosesFilter()">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Urutan Waktu</label>
+    <select id="filterUrutan" class="form-input" onchange="prosesFilter()">
+      <option value="desc">⬇️ Terbaru (Desc)</option>
+      <option value="asc">⬆️ Terlama (Asc)</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Dari Tanggal</label>
+    <input type="date" id="filterMulai" class="form-input" onchange="prosesFilter()">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Sampai Tanggal</label>
+    <input type="date" id="filterSelesai" class="form-input" onchange="prosesFilter()">
+  </div>
+
+  <div style="display:flex; gap:5px;">
+      <button class="btn-refresh" onclick="loadDataServer()" title="Refresh Data dari Server">🔄</button>
+  </div>
+</div>
+
+<div class="table-container">
+  <table class="laporan-table">
+    <thead>
+      <tr>
+        <th>Tanggal</th>
+        <th>Kode</th>
+        <th>Nama Barang</th>
+        <th>Jenis</th>
+        <th>Jumlah</th>
+        <th>Sisa Stok</th>
+        <th>Keterangan / Pengambil</th>
+      </tr>
+    </thead>
+    <tbody id="bodyLaporan">
+      <tr><td colspan="7" style="text-align:center; padding:30px; color:#999;">⏳ Sedang memuat data...</td></tr>
+    </tbody>
+  </table>
+  <div id="infoJumlah" style="text-align:right; font-size:12px; color:#666; margin-top:10px;"></div>
+</div>
+
+<script>
+  let dataGlobal = []; 
+
+  // 1. Fungsi Utama Ambil Data
+  function loadDataServer() {
+    document.getElementById('bodyLaporan').innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px;">⏳ Mengambil data terbaru...</td></tr>';
+    
+    // PERBAIKAN: Default Tanggal Mundur 1 Tahun (Supaya data 2025 kelihatan)
+    const today = new Date();
+    const lastYear = new Date();
+    lastYear.setFullYear(today.getFullYear() - 1);
+    
+    if(!document.getElementById('filterSelesai').value) {
+        document.getElementById('filterSelesai').valueAsDate = today;
+        document.getElementById('filterMulai').valueAsDate = lastYear;
+    }
+
+    google.script.run
+      .withSuccessHandler(data => {
+        dataGlobal = data || []; 
+        prosesFilter(); 
+      })
+      .withFailureHandler(err => {
+        document.getElementById('bodyLaporan').innerHTML = `<tr><td colspan="7" style="color:red; text-align:center;">❌ Gagal: ${err.message}</td></tr>`;
+      })
+      .getSemuaRiwayat();
+  }
+
+  // 2. Fungsi Filter & Sorting
+  function prosesFilter() {
+    const keyword = document.getElementById('filterNama').value.toLowerCase();
+    const sortMode = document.getElementById('filterUrutan').value; 
+    const tglMulai = document.getElementById('filterMulai').valueAsDate; 
+    const tglSelesai = document.getElementById('filterSelesai').valueAsDate; 
+    
+    if(tglSelesai) tglSelesai.setHours(23, 59, 59);
+
+    const tbody = document.getElementById('bodyLaporan');
+    tbody.innerHTML = "";
+
+    // A. FILTERING
+    let hasil = dataGlobal.filter(row => {
+      const textMatch = String(row.nama||"").toLowerCase().includes(keyword) || 
+                        String(row.kode||"").toLowerCase().includes(keyword) ||
+                        String(row.ket||"").toLowerCase().includes(keyword);
+
+      let dateMatch = true;
+      if (tglMulai || tglSelesai) {
+         const dNum = parseDateToNum(row.tgl); 
+         const startNum = tglMulai ? (tglMulai.getFullYear()*10000 + (tglMulai.getMonth()+1)*100 + tglMulai.getDate()) : 0;
+         const endNum = tglSelesai ? (tglSelesai.getFullYear()*10000 + (tglSelesai.getMonth()+1)*100 + tglSelesai.getDate()) : 99999999;
+         
+         if (dNum < startNum || dNum > endNum) dateMatch = false;
+      }
+      return textMatch && dateMatch;
+    });
+
+    // B. SORTING
+    hasil.sort((a, b) => {
+        const valA = parseDateToNum(a.tgl);
+        const valB = parseDateToNum(b.tgl);
+        return sortMode === 'asc' ? (valA - valB) : (valB - valA);
+    });
+
+    // C. RENDERING
+    if (hasil.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='7' style='text-align:center; padding:30px;'>Tidak ada data ditemukan.</td></tr>";
+      document.getElementById('infoJumlah').innerText = "";
+      return;
+    }
+
+    hasil.forEach(r => {
+      const jenisLower = String(r.jenis).toLowerCase();
+      let badge = '<span style="background:#f1f5f9; padding:4px 8px; border-radius:4px; font-size:0.85rem;">' + r.jenis + '</span>';
+      
+      if(jenisLower.includes('masuk')) badge = `<span class="badge-in">${r.jenis}</span>`;
+      if(jenisLower.includes('keluar')) badge = `<span class="badge-out">${r.jenis}</span>`;
+      
+      tbody.innerHTML += `
+        <tr>
+          <td>${r.tgl}</td>
+          <td><b>${r.kode}</b></td>
+          <td>${r.nama}</td>
+          <td>${badge}</td>
+          <td style="font-weight:bold;">${r.qty}</td>
+          <td>${r.sisa}</td>
+          <td>${r.ket}</td>
+        </tr>
+      `;
+    });
+    document.getElementById('infoJumlah').innerText = `Menampilkan ${hasil.length} data`;
+  }
+
+  function parseDateToNum(strDate) {
+      if (!strDate || strDate === "-") return 0;
+      // Format Server: dd/MM/yyyy
+      const parts = strDate.split('/'); 
+      if (parts.length < 3) return 0;
+      // Convert ke format YYYYMMDD (integer) agar mudah dibandingan
+      return parseInt(parts[2] + parts[1] + parts[0]); 
+  }
+
+  loadDataServer();
+</script>

@@ -1,0 +1,307 @@
+<style>
+  /* --- STYLE KHUSUS HALAMAN INI --- */
+  .layout-bahan { display: flex; flex-direction: column; gap: 20px; }
+  .card-bahan { background: white; padding: 25px; border-radius: 12px; border: 1px solid #eee; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+  
+  /* Style Search Suggestion */
+  .search-wrapper-b { position: relative; }
+  .list-sugesti-b {
+    position: absolute; top: 100%; left: 0; right: 0; background: white;
+    border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 10px 10px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); z-index: 50;
+    max-height: 250px; overflow-y: auto; display: none;
+  }
+  .item-sugesti-b { padding: 12px 15px; cursor: pointer; border-bottom: 1px solid #f8fafc; font-size:14px; color: #333; }
+  .item-sugesti-b:hover { background: #f0f9ff; color: #0284c7; }
+
+  /* Style Table */
+  .tbl-bahan { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  .tbl-bahan th { background: #f8fafc; padding: 12px; text-align: left; color: #64748b; font-weight: 600; border-bottom: 2px solid #e2e8f0;}
+  .tbl-bahan td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  
+  /* Form Elements */
+  .form-group { margin-bottom: 15px; }
+  .form-label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 13px; color: #333; }
+  .form-input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; box-sizing: border-box; }
+  .form-input:focus { border-color: #3b82f6; }
+  
+  .btn-submit { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 500; width: 100%; }
+  .btn-submit:hover { background: #2563eb; }
+  .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
+
+  /* --- TOMBOL REFRESH --- */
+  .btn-refresh-blue { 
+    background: #3b82f6; color: white; border: none; padding: 0 15px; 
+    border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px;
+    height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: 0.2s; min-width: 40px;
+  }
+  .btn-refresh-blue:hover { background: #2563eb; }
+</style>
+
+<div class="header" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="page-title">Pengeluaran Bahan</div>
+    <button class="btn-refresh-blue" onclick="initPageBahan()" title="Refresh Data">🔄 Refresh</button>
+</div>
+
+<div class="layout-bahan">
+  
+  <div class="card-bahan">
+    <h3 style="margin-top:0; color:#1e293b;">📤 Form Permintaan Bahan</h3>
+    
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:15px;">
+      <div>
+        <label class="form-label">Nama Pengambil (Teknisi/Staff)</label>
+        <input id="namaPengambil" class="form-input" placeholder="Nama Lengkap...">
+      </div>
+      <div>
+        <label class="form-label">Tanggal Keluar</label>
+        <input type="date" id="tglKeluar" class="form-input">
+      </div>
+    </div>
+    
+    <div class="form-group">
+      <label class="form-label">Alokasi / Keperluan (Wajib Diisi)</label>
+      <input id="alokasi" class="form-input" placeholder="Contoh: Perbaikan Lampu Gedung A...">
+    </div>
+    
+    <div style="background:#f1f5f9; padding:20px; border-radius:10px; border:1px dashed #94a3b8;">
+      <div class="form-group search-wrapper-b">
+        <label class="form-label">Cari Bahan (Ketik Nama)</label>
+        <input id="inpCariBahan" class="form-input" placeholder="Ketik nama bahan..." oninput="showSugestiBahan()" autocomplete="off" style="background:white;">
+        <div id="listBahan" class="list-sugesti-b"></div>
+      </div>
+      
+      <div style="display:grid; grid-template-columns: 2fr 1fr; gap:15px;">
+        <div>
+          <label class="form-label">Merk / Spesifikasi</label>
+          <select id="selMerkBahan" class="form-input" disabled style="background:white;">
+            <option>-- Pilih Bahan Dulu --</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Qty</label>
+          <input type="number" id="qtyBahan" class="form-input" value="1" min="1" style="background:white;">
+        </div>
+      </div>
+      <button class="btn-submit" style="margin-top:15px; background:#10b981;" onclick="addCartBahan()">+ Tambah ke Daftar</button>
+    </div>
+  </div>
+
+  <div id="areaCartBahan" class="card-bahan" style="display:none; border-left: 5px solid #3b82f6;">
+    <h3 style="margin-top:0;">🛒 Daftar Barang yang Akan Dikeluarkan</h3>
+    <div style="overflow-x:auto;">
+        <table class="tbl-bahan">
+          <thead><tr><th>Kode</th><th>Nama</th><th>Merk/Spek</th><th>Qty</th><th>Aksi</th></tr></thead>
+          <tbody id="bodyCartBahan"></tbody>
+        </table>
+    </div>
+    <button class="btn-submit" style="margin-top:20px;" onclick="savePengeluaran()">✅ Simpan & Keluarkan Stok</button>
+  </div>
+  
+  <div class="card-bahan">
+    <h3 style="margin-top:0;">Riwayat Pengeluaran Terakhir</h3>
+    <div style="overflow-x:auto;">
+        <table class="tbl-bahan">
+          <thead><tr><th>Tanggal</th><th>Pengambil</th><th>Bahan & Jumlah</th><th>Alokasi</th></tr></thead>
+          <tbody id="bodyRiwayatBahan">
+            <tr><td colspan="4" style="text-align:center;">⏳ Memuat data...</td></tr>
+          </tbody>
+        </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let dbBahan = [];
+  let cartBahan = [];
+
+  // 1. Load Data Awal
+  function initPageBahan() {
+    document.getElementById('tglKeluar').valueAsDate = new Date();
+    document.getElementById('bodyRiwayatBahan').innerHTML = "<tr><td colspan='4' style='text-align:center;'>⏳ Refreshing data...</td></tr>";
+    
+    google.script.run.withSuccessHandler(data => {
+      dbBahan = data; 
+      loadRiwayatBahan(); 
+    }).getDataBahan();
+  }
+
+  // 2. Logika Search Suggestion
+  function showSugestiBahan() {
+    const val = document.getElementById('inpCariBahan').value.toLowerCase().trim();
+    const list = document.getElementById('listBahan');
+    list.innerHTML = ""; list.style.display = "none";
+    
+    document.getElementById('selMerkBahan').innerHTML = "<option>-- Pilih Bahan Dulu --</option>";
+    document.getElementById('selMerkBahan').disabled = true;
+
+    if (!val) return;
+    
+    const unik = [...new Set(dbBahan.map(r => r[2]))]; 
+    const matches = unik.filter(n => String(n).toLowerCase().includes(val));
+
+    if (matches.length > 0) {
+      matches.forEach(nama => {
+        const div = document.createElement("div");
+        div.className = "item-sugesti-b";
+        div.innerText = nama;
+        div.onclick = function() {
+          document.getElementById('inpCariBahan').value = nama;
+          list.style.display = "none";
+          isiMerkBahan(nama); 
+        };
+        list.appendChild(div);
+      });
+      list.style.display = "block";
+    }
+  }
+
+  // 3. Isi Dropdown Merk 
+  function isiMerkBahan(nama) {
+    const sel = document.getElementById('selMerkBahan');
+    sel.innerHTML = "<option value=''>-- Pilih Spesifikasi --</option>";
+    sel.disabled = false;
+    
+    const items = dbBahan.filter(r => r[2] === nama);
+    
+    items.forEach(item => {
+      const idx = dbBahan.indexOf(item);
+      const merk = item[4];
+      const spek = item[5];
+      const stok = item[7];
+      const satuan = item[8];
+      
+      let opt = document.createElement('option');
+      opt.value = idx; 
+      
+      if(stok > 0) {
+        opt.text = `${merk} ${spek} (Sisa: ${stok} ${satuan})`;
+      } else {
+        opt.text = `${merk} ${spek} (STOK HABIS)`;
+        opt.disabled = true;
+        opt.style.color = 'red';
+      }
+      sel.appendChild(opt);
+    });
+  }
+
+  // 4. Tambah ke Keranjang
+  function addCartBahan() {
+    const idx = document.getElementById('selMerkBahan').value;
+    const qtyInput = document.getElementById('qtyBahan');
+    const qty = parseInt(qtyInput.value);
+    
+    if(!idx || isNaN(idx)) return alert("Silakan pilih Merk/Spesifikasi yang valid!");
+    if(qty <= 0) return alert("Jumlah minimal 1!");
+    
+    const d = dbBahan[idx];
+    const stokTersedia = parseInt(d[7]);
+    
+    if(qty > stokTersedia) return alert("Stok tidak cukup! Sisa hanya " + stokTersedia);
+
+    cartBahan.push({
+      kode: d[1], 
+      nama: d[2], 
+      merk: d[4], 
+      spek: d[5], 
+      satuan: d[8], 
+      qty: qty
+    });
+    
+    renderCartBahan();
+    
+    document.getElementById('inpCariBahan').value = "";
+    document.getElementById('selMerkBahan').innerHTML = "<option>-- Pilih Bahan Dulu --</option>";
+    document.getElementById('selMerkBahan').disabled = true;
+    qtyInput.value = "1";
+  }
+
+  // 5. Render Tabel Keranjang
+  function renderCartBahan() {
+    const b = document.getElementById('bodyCartBahan');
+    b.innerHTML = "";
+    
+    if (cartBahan.length > 0) {
+        document.getElementById('areaCartBahan').style.display = 'block';
+        cartBahan.forEach((c, i) => {
+          b.innerHTML += `
+            <tr>
+                <td><b>${c.kode}</b></td>
+                <td>${c.nama}</td>
+                <td>${c.merk} ${c.spek}</td>
+                <td style="font-weight:bold;">${c.qty} ${c.satuan}</td>
+                <td><button onclick="delCartB(${i})" style="color:white; background:#ef4444; border:none; padding:5px 10px; border-radius:4px; cursor:pointer;">Hapus</button></td>
+            </tr>`;
+        });
+    } else {
+        document.getElementById('areaCartBahan').style.display = 'none';
+    }
+  }
+  
+  function delCartB(i) { 
+      cartBahan.splice(i, 1); 
+      renderCartBahan(); 
+  }
+
+  // 6. Simpan Final
+  function savePengeluaran() {
+    const nama = document.getElementById('namaPengambil').value;
+    const tgl = document.getElementById('tglKeluar').value;
+    const alokasi = document.getElementById('alokasi').value;
+
+    if(!nama || !alokasi) return alert("Nama Pengambil dan Alokasi WAJIB diisi!");
+    if(cartBahan.length === 0) return alert("Keranjang kosong!");
+
+    const btn = document.querySelector('#areaCartBahan .btn-submit');
+    btn.innerText = "⏳ Sedang Menyimpan..."; 
+    btn.disabled = true;
+
+    const paket = { pengambil: nama, tgl: tgl, alokasi: alokasi, items: cartBahan };
+
+    google.script.run.withSuccessHandler(res => {
+      alert(res);
+      cartBahan = []; 
+      renderCartBahan(); 
+      document.getElementById('namaPengambil').value = "";
+      document.getElementById('alokasi').value = "";
+      btn.innerText = "✅ Simpan & Keluarkan Stok"; 
+      btn.disabled = false;
+      initPageBahan(); 
+    }).simpanPengeluaranBahan(paket);
+  }
+
+  // 7. Load Riwayat
+  function loadRiwayatBahan() {
+    const tbody = document.getElementById('bodyRiwayatBahan');
+    google.script.run.withSuccessHandler(data => {
+      tbody.innerHTML = "";
+      if(!data || data.length === 0) { 
+          tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#999; padding:20px;'>Belum ada riwayat pengeluaran.</td></tr>"; 
+          return; 
+      }
+      data.forEach(r => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${r.tanggal}</td>
+                <td>${r.pengambil}</td>
+                <td>
+                    <b>${r.bahan}</b> 
+                    <span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-size:0.8rem; font-weight:bold; margin-left:5px;">
+                      -${r.qty} ${r.satuan}
+                    </span>
+                </td>
+                <td>${r.alokasi}</td>
+            </tr>`;
+      });
+    }).getRiwayatBahan();
+  }
+
+  document.addEventListener('click', function(e) {
+    if (!document.querySelector('.search-wrapper-b').contains(e.target)) { 
+      document.getElementById('listBahan').style.display = 'none'; 
+    }
+  });
+
+  initPageBahan();
+</script>

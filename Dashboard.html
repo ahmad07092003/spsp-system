@@ -1,0 +1,262 @@
+<style>
+  /* --- 1. HEADER & FILTER DROPDOWN --- */
+  .header-dashboard { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-bottom: 25px; 
+    flex-wrap: wrap; 
+    gap: 10px; 
+  }
+  
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+  
+  .filters select {
+    /* Padding Kanan 45px biar teks tidak nabrak panah */
+    padding: 10px 45px 10px 15px; 
+    border-radius: 8px; 
+    border: 1px solid #e5e7eb; 
+    background-color: white; 
+    cursor: pointer; 
+    outline: none; 
+    font-family: inherit; 
+    color: #4b5563; 
+    font-size: 14px; 
+    font-weight: 500;
+    
+    /* Ikon Panah Custom */
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat; 
+    background-position: right 16px center; /* Posisi panah digeser agar lega */
+    background-size: 14px;
+    
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+  }
+  .filters select:hover { border-color: #3b82f6; }
+
+  /* --- 2. KARTU KPI (DENGAN EFEK TIMBUL) --- */
+  .cards-wrapper { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+    gap: 20px; 
+    margin-bottom: 25px; 
+  }
+  
+  .card { 
+    padding: 25px; 
+    border-radius: 16px; 
+    color: white; 
+    height: 120px; 
+    display: flex; 
+    flex-direction: column; 
+    justify-content: space-between; 
+    position: relative; 
+    overflow: hidden; 
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+    
+    /* ✅ INI KODE YANG KEMBALI: Transisi Halus */
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  
+  /* ✅ EFEK SAAT MOUSE DIARAHKAN (HOVER) */
+  .card:hover { 
+    transform: translateY(-5px); /* Kartu naik sedikit */
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2); /* Bayangan makin tebal */
+  }
+
+  .card.blue { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+  .card.green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+  
+  .card::after { 
+    content: ""; position: absolute; right: -20px; top: -20px; 
+    width: 100px; height: 100px; background: rgba(255,255,255,0.15); 
+    border-radius: 50%; pointer-events: none; 
+  }
+
+  .card-label { font-size: 14px; font-weight: 500; opacity: 0.9; z-index: 1; }
+  .card-val { font-size: 40px; font-weight: 700; z-index: 1; margin-top: 5px; }
+
+  /* --- 3. CHART CONTAINER --- */
+  .chart-container { 
+    background: white; 
+    border-radius: 16px; 
+    padding: 25px; 
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
+    border: 1px solid #f3f4f6;
+  }
+  .chart-header { font-size: 16px; font-weight: 600; color: #1f2937; margin-bottom: 20px; }
+  .canvas-wrapper { position: relative; height: 350px; width: 100%; }
+</style>
+
+<div class="header-dashboard">
+  <div class="page-title">Dashboard Overview</div>
+  <div class="filters">
+    <select id="filterBulan" onchange="updateChart()">
+      <option value="All">Semua Bulan</option>
+      <option value="0">Januari</option>
+      <option value="1">Februari</option>
+      <option value="2">Maret</option>
+      <option value="3">April</option>
+      <option value="4">Mei</option>
+      <option value="5">Juni</option>
+      <option value="6">Juli</option>
+      <option value="7">Agustus</option>
+      <option value="8">September</option>
+      <option value="9">Oktober</option>
+      <option value="10">November</option>
+      <option value="11">Desember</option>
+    </select>
+    
+    <select id="filterTahun" onchange="updateChart()">
+      <option value="2025">2025</option>
+      <option value="2024">2024</option>
+    </select>
+    
+    <select id="filterKategori" onchange="updateChart()">
+      <option value="All">Semua Kategori</option>
+      <option value="Power Tools">Power Tools</option>
+      <option value="Hand Tools">Hand Tools</option>
+      <option value="Measuring Tools">Measuring Tools</option>
+      <option value="Electrical">Electrical</option>
+    </select>
+  </div>
+</div>
+
+<div class="cards-wrapper">
+  <div class="card blue">
+    <span class="card-label">Total Peminjaman</span>
+    <span class="card-val" id="val-pinjam">0</span>
+  </div>
+  <div class="card green">
+    <span class="card-label">Total Pengembalian</span>
+    <span class="card-val" id="val-kembali">0</span>
+  </div>
+</div>
+
+<div class="chart-container">
+  <div class="chart-header" id="chartTitle">Statistik Transaksi</div>
+  <div class="canvas-wrapper">
+    <canvas id="mainChart"></canvas>
+  </div>
+</div>
+
+<script>
+  let rawData = { listPinjam: [], listKembali: [] };
+
+  function loadDashboard() {
+    google.script.run.withSuccessHandler(data => {
+      rawData = data;
+      // Hitung ulang total berdasarkan data mentah (lebih akurat)
+      document.getElementById('val-pinjam').innerText = data.totalPinjam;
+      document.getElementById('val-kembali').innerText = data.totalKembali;
+      updateChart(); 
+    }).getDashboardData();
+  }
+
+  function updateChart() {
+    const selBulan = document.getElementById('filterBulan').value; 
+    const selTahun = document.getElementById('filterTahun').value;
+    const selKategori = document.getElementById('filterKategori').value;
+
+    let labels = [];
+    let dataPinjam = [];
+    let dataKembali = [];
+
+    // Helper Filter Kategori
+    function filterByKategori(list) {
+      if (selKategori === "All") return list;
+      return list.filter(item => item.kategori === selKategori);
+    }
+
+    const pinjamFiltered = filterByKategori(rawData.listPinjam || []);
+    const kembaliFiltered = filterByKategori(rawData.listKembali || []);
+
+    if (selBulan === "All") {
+      // BULANAN (JAN-DES)
+      document.getElementById('chartTitle').innerText = `Statistik Bulanan Tahun ${selTahun} (${selKategori})`;
+      labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+      dataPinjam = new Array(12).fill(0);
+      dataKembali = new Array(12).fill(0);
+
+      pinjamFiltered.forEach(item => {
+        let d = new Date(item.tgl);
+        if (d.getFullYear() == selTahun) dataPinjam[d.getMonth()]++;
+      });
+      kembaliFiltered.forEach(item => {
+        let d = new Date(item.tgl);
+        if (d.getFullYear() == selTahun) dataKembali[d.getMonth()]++;
+      });
+
+    } else {
+      // HARIAN (TGL 1-31)
+      const namaBulan = document.getElementById('filterBulan').options[document.getElementById('filterBulan').selectedIndex].text;
+      document.getElementById('chartTitle').innerText = `Statistik Harian - ${namaBulan} ${selTahun} (${selKategori})`;
+      
+      let bulanIdx = parseInt(selBulan);
+      let daysInMonth = new Date(selTahun, bulanIdx + 1, 0).getDate();
+      
+      labels = Array.from({length: daysInMonth}, (_, i) => i + 1);
+      dataPinjam = new Array(daysInMonth).fill(0);
+      dataKembali = new Array(daysInMonth).fill(0);
+
+      pinjamFiltered.forEach(item => {
+        let d = new Date(item.tgl);
+        if (d.getFullYear() == selTahun && d.getMonth() == bulanIdx) {
+          dataPinjam[d.getDate() - 1]++;
+        }
+      });
+      kembaliFiltered.forEach(item => {
+        let d = new Date(item.tgl);
+        if (d.getFullYear() == selTahun && d.getMonth() == bulanIdx) {
+          dataKembali[d.getDate() - 1]++;
+        }
+      });
+    }
+
+    renderChartJS(labels, dataPinjam, dataKembali);
+  }
+
+  function renderChartJS(labels, dataPinjam, dataKembali) {
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    if (window.myChart) window.myChart.destroy();
+
+    let gradBlue = ctx.createLinearGradient(0, 0, 0, 400);
+    gradBlue.addColorStop(0, 'rgba(59, 130, 246, 0.5)'); gradBlue.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+    
+    let gradGreen = ctx.createLinearGradient(0, 0, 0, 400);
+    gradGreen.addColorStop(0, 'rgba(16, 185, 129, 0.5)'); gradGreen.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+    window.myChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Peminjaman',
+            data: dataPinjam,
+            borderColor: '#3b82f6', backgroundColor: gradBlue,
+            borderWidth: 2, tension: 0.3, fill: true, pointRadius: 3
+          },
+          {
+            label: 'Pengembalian',
+            data: dataKembali,
+            borderColor: '#10b981', backgroundColor: gradGreen,
+            borderWidth: 2, tension: 0.3, fill: true, pointRadius: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', align: 'end' } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  loadDashboard();
+</script>

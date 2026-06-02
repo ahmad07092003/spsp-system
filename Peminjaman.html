@@ -1,0 +1,449 @@
+<style>
+  /* --- STYLE PEMINJAMAN --- */
+  .peminjaman-layout { display: flex; flex-direction: column; gap: 20px; }
+  .form-card, .table-card { 
+    background: white; padding: 25px; border-radius: 12px; 
+    border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; } 
+  .form-group { margin-bottom: 15px; position: relative; }
+  .form-label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 13px; color: #475569; }
+  
+  .form-input, .form-select { 
+    width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; 
+    outline: none; font-size: 14px; background-color: white; transition: all 0.2s; box-sizing: border-box;
+  }
+  .form-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+  
+  /* Readonly input style agar user tau itu auto-fill */
+  .form-input[readonly] { background-color: #f1f5f9; color: #64748b; cursor: not-allowed; }
+
+  .info-box {
+    background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px dashed #cbd5e1;
+    font-size: 13px; color: #64748b; margin-top: 10px; display: flex;
+    justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .info-item b { color: #0f172a; }
+
+  .btn-submit { 
+    background: #10b981; color: white; border: none; padding: 12px; 
+    border-radius: 8px; cursor: pointer; width: 100%; font-weight: 600; font-size: 14px;
+  }
+  .btn-submit:hover { background: #059669; }
+  .btn-save-all { background: #3b82f6; margin-top: 15px; }
+  
+  .btn-blue-icon { 
+    background: #3b82f6; color: white; border: none; padding: 0 15px; 
+    border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px;
+    height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: 0.2s; min-width: 40px;
+  }
+  .btn-blue-icon:hover { background: #2563eb; }
+
+  .custom-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .custom-table th { background: #f1f5f9; padding: 12px; text-align: left; color: #64748b; }
+  .custom-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+  .badge-green { background: #dcfce7; color: #166534; }
+  
+  .filter-area { display:flex; gap:10px; align-items:flex-end; margin-bottom:15px; padding:15px; background:#f8fafc; border-radius:8px; border:1px solid #eee; }
+</style>
+
+<div class="header" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="page-title">Menu Peminjaman</div>
+    <button class="btn-blue-icon" onclick="initPagePeminjaman()" title="Refresh Data">🔄 Refresh</button>
+</div>
+
+<div id="statusDataPjm" style="color: orange; margin-bottom:10px;">⏳ Sedang menghubungkan ke Database...</div>
+
+<div class="peminjaman-layout">
+  
+  <div class="form-card">
+    <h3 style="margin-top:0; color:#1e293b; border-bottom:1px solid #f1f5f9; padding-bottom:15px; margin-bottom:20px;">
+      📝 Form Peminjaman
+    </h3>
+    
+    <div class="grid-3">
+      <div class="form-group">
+        <label class="form-label">Nama Peminjam</label>
+        <input id="pjmPeminjam" class="form-input" placeholder="Nama Lengkap...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bagian / Unit</label>
+        <input id="pjmBagian" class="form-input" placeholder="Contoh: TIK / Listrik">
+      </div>
+      <div class="form-group">
+        <label class="form-label">No. Telepon</label>
+        <input id="pjmTelepon" class="form-input" type="number" placeholder="08...">
+      </div>
+    </div>
+    
+    <div class="form-group">
+        <label class="form-label">Tanggal Peminjaman</label>
+        <input type="date" id="pjmTgl" class="form-input">
+    </div>
+
+    <hr style="border: 0; border-top: 1px dashed #e2e8f0; margin: 20px 0;">
+
+    <div class="form-group">
+      <label class="form-label">1. Cari Nama Barang</label>
+      <input type="text" id="pjmNama" list="listPjmNama" class="form-input pjm-filter" placeholder="Ketik nama barang..." autocomplete="off">
+      <datalist id="listPjmNama"></datalist>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">2. Merk</label>
+        <input type="text" id="pjmMerk" list="listPjmMerk" class="form-input pjm-filter" placeholder="-- Otomatis / Pilih --" autocomplete="off">
+        <datalist id="listPjmMerk"></datalist>
+      </div>
+      <div class="form-group">
+        <label class="form-label">3. Spesifikasi</label>
+        <input type="text" id="pjmSpek" list="listPjmSpek" class="form-input pjm-filter" placeholder="-- Otomatis / Pilih --" autocomplete="off">
+        <datalist id="listPjmSpek"></datalist>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">4. Kode BMN</label>
+        <input type="text" id="pjmBMN" list="listPjmBMN" class="form-input pjm-filter" placeholder="-- Otomatis / Pilih --" autocomplete="off">
+        <datalist id="listPjmBMN"></datalist>
+      </div>
+      <div class="grid-2" style="gap:10px;">
+        <div class="form-group">
+          <label class="form-label">5. NUP</label>
+          <input type="text" id="pjmNUP" list="listPjmNUP" class="form-input pjm-filter" placeholder="-- Otomatis --" autocomplete="off">
+          <datalist id="listPjmNUP"></datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Qty</label>
+          <input type="number" id="pjmQty" class="form-input" value="1" min="1">
+        </div>
+      </div>
+    </div>
+    
+    <div style="text-align:right; margin-bottom:10px;">
+        <small style="cursor:pointer; color:blue; text-decoration:underline;" onclick="pjmResetFormFilter()">Reset Pencarian Barang</small>
+    </div>
+    
+    <div class="info-box">
+      <div class="info-item">Kode Alat: <b id="pjmTxtKode">-</b></div>
+      <div class="info-item">Lokasi: <b id="pjmTxtLokasi">-</b></div>
+      <div class="info-item">Satuan: <b id="pjmTxtSatuan">-</b></div>
+      <div class="info-item">Status: <b id="pjmTxtStatus">-</b></div>
+    </div>
+
+    <button class="btn-submit" style="margin-top:20px;" onclick="pjmAddCart()">+ Tambah Barang ke Daftar</button>
+  </div>
+
+  <div id="pjmCartArea" class="table-card" style="display:none;">
+    <h3 style="margin-top:0;">🛒 Daftar Barang</h3>
+    <div style="overflow-x:auto;">
+      <table class="custom-table">
+        <thead>
+          <tr><th>BMN / NUP</th><th>Nama Barang</th><th>Merk</th><th>Qty</th><th>Aksi</th></tr>
+        </thead>
+        <tbody id="pjmBodyCart"></tbody>
+      </table>
+    </div>
+    <button class="btn-submit btn-save-all" onclick="pjmSaveAll()">Simpan Semua Transaksi</button>
+  </div>
+
+  <div class="table-card">
+    <h3 style="color:#64748b; font-size:16px;">Riwayat Transaksi Terakhir</h3>
+    
+    <div class="filter-area">
+        <div style="flex:1;">
+            <label class="form-label">Filter Status:</label>
+            <select id="pjmFilterStatus" class="form-input">
+                <option value="Semua">Semua</option>
+                <option value="Dipinjam">Dipinjam</option>
+                <option value="Dikembalikan">Dikembalikan</option>
+            </select>
+        </div>
+        <div style="flex:1;">
+            <label class="form-label">Dari Tanggal:</label>
+            <input type="date" id="pjmFilterStart" class="form-input">
+        </div>
+        <div style="flex:1;">
+            <label class="form-label">Sampai Tanggal:</label>
+            <input type="date" id="pjmFilterEnd" class="form-input">
+        </div>
+        <button class="btn-blue-icon" onclick="pjmLoadRiwayat()">🔎 Terapkan</button>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Tanggal Pinjam</th>
+            <th>Peminjam</th>
+            <th>Barang</th>
+            <th>Kode BMN</th>
+            <th>NUP</th>
+            <th>Qty</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="pjmBodyRiwayat"><tr><td colspan="7" style="text-align:center;">⏳ Memuat data...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let pjmRawData = [];      
+  let pjmDbBarang = []; 
+  let pjmCart = []; 
+  let pjmSelection = null; 
+
+  function initPagePeminjaman() {
+    document.getElementById('pjmTgl').valueAsDate = new Date();
+    document.getElementById('pjmFilterEnd').valueAsDate = new Date();
+    
+    google.script.run
+      .withSuccessHandler(pjmOnDataReceived)
+      .withFailureHandler(pjmOnDataFailed)
+      .getDataPeralatan();
+
+    pjmLoadRiwayat();
+  }
+
+  function pjmOnDataReceived(data) {
+    if (!data || data.length === 0) {
+      document.getElementById('statusDataPjm').innerHTML = "⚠️ Data Kosong.";
+      return;
+    }
+    document.getElementById('statusDataPjm').innerHTML = "✅ Terhubung! Total Data: " + data.length + " Barang.";
+    document.getElementById('statusDataPjm').style.color = "green";
+
+    pjmRawData = data;
+    // PENTING: Index Array sesuaikan dengan Kode.gs
+    // [1]=Kode, [2]=Nama, [4]=Merk, [5]=Spek, [6]=BMN, [7]=NUP, [8]=Lokasi, [10]=Satuan, [11]=Stok
+    pjmDbBarang = pjmRawData.map(row => ({
+       id: row[1], 
+       nama: row[2], 
+       merk: row[4], 
+       spek: row[5], 
+       kode_bmn: row[6], 
+       nup: row[7], 
+       lokasi: row[8], 
+       satuan: row[10], 
+       stok: row[11]
+    }));
+    
+    // Isi Datalist Nama Barang saja dulu
+    pjmUpdateOptions(pjmDbBarang);
+  }
+
+  function pjmOnDataFailed(error) {
+    document.getElementById('statusDataPjm').innerHTML = "❌ ERROR: " + error.message;
+  }
+
+  // --- LOGIKA FILTER PINTAR ---
+  const pjmInputs = document.querySelectorAll('.pjm-filter');
+  pjmInputs.forEach(input => {
+    input.addEventListener('input', pjmRunFilter);
+  });
+
+  function pjmRunFilter() {
+    const valNama = document.getElementById('pjmNama').value.toLowerCase().trim();
+    const valMerk = document.getElementById('pjmMerk').value.toLowerCase().trim(); 
+    const valSpek = document.getElementById('pjmSpek').value.toLowerCase().trim(); 
+    const valBMN  = document.getElementById('pjmBMN').value.toLowerCase().trim();
+    const valNUP  = document.getElementById('pjmNUP').value.toLowerCase().trim();
+
+    // Filter Data
+    const hasil = pjmDbBarang.filter(item => {
+      const iNama = (item.nama || "").toLowerCase();
+      const iMerk = (item.merk || "").toLowerCase();
+      const iSpek = (item.spek || "").toLowerCase();
+      const iBMN  = (item.kode_bmn || "").toLowerCase();
+      const iNUP  = (item.nup || "").toLowerCase();
+
+      // Logika "includes" agar strip (-) bisa dicari atau auto match
+      return (
+        (!valNama || iNama.includes(valNama)) &&
+        (!valMerk || iMerk.includes(valMerk)) && 
+        (!valSpek || iSpek.includes(valSpek)) && 
+        (!valBMN  || iBMN.includes(valBMN)) &&
+        (!valNUP  || iNUP.includes(valNUP))
+      );
+    });
+
+    // Update Datalist Opsi
+    pjmUpdateOptions(hasil);
+    
+    // Auto Select / Check
+    pjmCheckSelection(hasil);
+  }
+
+  function pjmUpdateOptions(data) {
+    const activeId = document.activeElement.id;
+    // Fungsi unik & tidak kosong
+    const unik = (prop) => [...new Set(data.map(item => item[prop]))].filter(x => x && x.toString().trim() !== "");
+
+    if (activeId !== 'pjmNama') pjmSetDatalist('listPjmNama', unik('nama'));
+    if (activeId !== 'pjmMerk') pjmSetDatalist('listPjmMerk', unik('merk'));
+    if (activeId !== 'pjmSpek') pjmSetDatalist('listPjmSpek', unik('spek')); 
+    if (activeId !== 'pjmBMN')  pjmSetDatalist('listPjmBMN', unik('kode_bmn'));
+    if (activeId !== 'pjmNUP')  pjmSetDatalist('listPjmNUP', unik('nup'));
+  }
+  
+  function pjmSetDatalist(id, arr) {
+    const dl = document.getElementById(id); 
+    dl.innerHTML = '';
+    arr.forEach(val => { 
+        const op = document.createElement('option'); 
+        op.value = val; 
+        dl.appendChild(op); 
+    });
+  }
+
+  function pjmCheckSelection(hasil) {
+    // Reset Info
+    document.getElementById('pjmTxtKode').innerText = "-";
+    document.getElementById('pjmTxtStatus').innerText = "-";
+    pjmSelection = null;
+
+    // --- FITUR AUTO FILL (SMART) ---
+    // Jika hasil filter > 0, kita cek apakah sisa opsi cuma 1?
+    if (hasil.length > 0) {
+        autoFillIfUnique('pjmNama', hasil, 'nama');
+        autoFillIfUnique('pjmMerk', hasil, 'merk');
+        autoFillIfUnique('pjmSpek', hasil, 'spek');
+        autoFillIfUnique('pjmBMN',  hasil, 'kode_bmn');
+        autoFillIfUnique('pjmNUP',  hasil, 'nup');
+    }
+
+    // Jika hasil filter mengerucut ke 1 Barang (atau banyak barang tapi ID/Jenisnya sama)
+    // Kita ambil yang pertama sebagai pilihan
+    if (hasil.length >= 1) {
+       // Cek apakah mereka barang yang sama (misal stok banyak, barisnya banyak)
+       // Kita ambil stok dari barang pertama yang ditemukan
+       const item = hasil[0];
+       
+       // Tampilkan Info
+       document.getElementById('pjmTxtKode').innerText = item.id;
+       document.getElementById('pjmTxtLokasi').innerText = item.lokasi;
+       document.getElementById('pjmTxtSatuan').innerText = item.satuan;
+       
+       // Cek Stok
+       const stokInt = parseInt(item.stok);
+       if (stokInt > 0) {
+          document.getElementById('pjmTxtStatus').innerHTML = `<span style='color:green; font-weight:bold;'>Tersedia (${stokInt})</span>`;
+          // KITA MEMAKSA PILIH ITEM PERTAMA YANG COCOK
+          pjmSelection = item;
+       } else {
+          document.getElementById('pjmTxtStatus').innerHTML = "<span style='color:red; font-weight:bold;'>Habis / Dipinjam</span>";
+       }
+    }
+  }
+
+  // Fungsi Auto Fill: Jika opsi tinggal 1, langsung isi ke input
+  function autoFillIfUnique(elementId, data, prop) {
+      const el = document.getElementById(elementId);
+      // Jangan auto-fill jika user sedang ngetik di situ
+      if (document.activeElement.id === elementId) return;
+      if (el.value !== "") return; // Jangan timpa kalau sudah ada isi
+
+      const uniqueValues = [...new Set(data.map(item => item[prop]))].filter(x => x && x.toString().trim() !== "");
+      if (uniqueValues.length === 1) {
+          el.value = uniqueValues[0];
+      }
+  }
+
+  function pjmAddCart() {
+    // Validasi dilonggarkan: Asal pjmSelection ada (hasil filter ketemu), boleh masuk
+    if (!pjmSelection) return alert("Barang tidak ditemukan atau stok kosong!");
+    
+    const qty = parseInt(document.getElementById('pjmQty').value);
+    if (qty > parseInt(pjmSelection.stok)) return alert("Stok kurang! Sisa: " + pjmSelection.stok);
+    
+    pjmCart.push({
+      kodeAlat: pjmSelection.id, 
+      nama: pjmSelection.nama, 
+      kategori: "Alat", 
+      merk: pjmSelection.merk, 
+      spek: pjmSelection.spek,
+      kodeBmn: pjmSelection.kode_bmn, 
+      nup: pjmSelection.nup, 
+      lokasi: pjmSelection.lokasi, 
+      satuan: pjmSelection.satuan, 
+      qty: qty 
+    });
+    
+    pjmRenderCart(); 
+    pjmResetFormFilter(); // Reset form setelah tambah
+  }
+
+  function pjmResetFormFilter() {
+      const ids = ['pjmNama', 'pjmMerk', 'pjmSpek', 'pjmBMN', 'pjmNUP'];
+      ids.forEach(id => document.getElementById(id).value = "");
+      pjmRunFilter(); // Reset filter ke semua data
+  }
+
+  function pjmRenderCart() {
+    const tbody = document.getElementById('pjmBodyCart'); tbody.innerHTML = "";
+    document.getElementById('pjmCartArea').style.display = pjmCart.length ? 'block' : 'none';
+    pjmCart.forEach((item, idx) => {
+      tbody.innerHTML += `<tr><td>${item.kodeBmn}<br><small>NUP: ${item.nup}</small></td><td>${item.nama}</td><td>${item.merk}</td><td>${item.qty}</td><td><button onclick="pjmCart.splice(${idx},1);pjmRenderCart()" style="color:red;border:none;">Hapus</button></td></tr>`;
+    });
+  }
+
+  function pjmSaveAll() {
+    const peminjam = document.getElementById('pjmPeminjam').value;
+    const bagian = document.getElementById('pjmBagian').value;
+    const telepon = document.getElementById('pjmTelepon').value;
+    const tgl = document.getElementById('pjmTgl').value;
+
+    if (!peminjam || !bagian || !tgl) return alert("Mohon lengkapi Nama, Bagian, dan Tanggal!");
+    if (pjmCart.length === 0) return alert("Keranjang kosong!");
+
+    const btn = document.querySelector('.btn-save-all');
+    btn.innerText = "⏳ Menyimpan..."; btn.disabled = true;
+
+    google.script.run.withSuccessHandler(res => {
+      alert(res);
+      if (res.includes("Sukses")) {
+        pjmCart = []; pjmRenderCart(); 
+        // Reset Identitas Peminjam
+        document.getElementById('pjmPeminjam').value = "";
+        document.getElementById('pjmBagian').value = "";
+        document.getElementById('pjmTelepon').value = "";
+        
+        // Refresh Data Stok
+        initPagePeminjaman();
+      }
+      btn.innerText = "Simpan Semua Transaksi"; btn.disabled = false;
+    }).simpanPeminjaman({ peminjam, bagian, telepon, tgl, items: pjmCart });
+  }
+
+  function pjmLoadRiwayat() {
+    const status = document.getElementById('pjmFilterStatus').value;
+    const start = document.getElementById('pjmFilterStart').value;
+    const end = document.getElementById('pjmFilterEnd').value;
+    const tbody = document.getElementById('pjmBodyRiwayat');
+    
+    // colspan diubah jadi 8 karena kolom bertambah
+    tbody.innerHTML = "<tr><td colspan='8' style='text-align:center;'>⏳ Mengambil data...</td></tr>";
+
+    google.script.run.withSuccessHandler(data => {
+      tbody.innerHTML = "";
+      // colspan diubah jadi 8
+      if (!data || data.length === 0) { tbody.innerHTML = "<tr><td colspan='8' style='text-align:center;'>Tidak ada data sesuai filter.</td></tr>"; return; }
+      
+      data.forEach(r => {
+        let statusClass = (r[15] === "Dipinjam") ? "badge-red" : "badge-green";
+        // 👈 BARIS DI BAWAH INI SUDAH DITAMBAHKAN <td>${r[14]}</td> UNTUK TANGGAL PINJAM
+        tbody.innerHTML += `<tr><td><b>${r[1]}</b></td><td>${r[14]}</td><td>${r[2]}<br><small>${r[3]||''}</small></td><td>${r[6]}</td><td>${r[9]||'-'}</td><td>${r[10]||'-'}</td><td style="text-align:center;">${r[12]}</td><td><span class="badge ${statusClass}">${r[15]}</span></td></tr>`;
+      });
+    }).getRiwayatPeminjaman(status, start, end);
+  }
+  
+  initPagePeminjaman();
+</script>

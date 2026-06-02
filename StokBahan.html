@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    /* --- 1. KONFIGURASI WARNA & VARIABEL --- */
+    :root {
+      --primary: #3b82f6;   /* Biru Utama */
+      --primary-dark: #2563eb;
+      --success: #10b981;   /* Hijau */
+      --warning: #f59e0b;   /* Kuning/Oranye */
+      --danger: #ef4444;    /* Merah */
+      --bg-light: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --radius: 8px;
+    }
+
+    /* --- 2. RESET & GLOBAL --- */
+    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 20px; background-color: #f1f5f9; color: var(--text-main); }
+    * { box-sizing: border-box; }
+
+    /* --- 3. HEADER & SEARCH BAR --- */
+    .header { margin-bottom: 20px; }
+    .page-title { font-size: 24px; font-weight: 700; color: #1e293b; }
+
+    .search-bar { 
+      display: flex; gap: 10px; align-items: center; margin-bottom: 20px; 
+      background: white; padding: 10px; border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    
+    .form-input { 
+      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: var(--radius); 
+      outline: none; width: 100%; transition: border 0.2s; font-size: 14px;
+    }
+    .form-input:focus { border-color: var(--primary); }
+    .form-input[readonly] { background-color: #f3f4f6; color: #666; cursor: not-allowed; }
+
+    /* --- 4. BUTTONS --- */
+    .btn { 
+      border: none; padding: 10px 16px; border-radius: var(--radius); 
+      cursor: pointer; font-weight: 500; display: inline-flex; 
+      align-items: center; gap: 6px; color: white; transition: background 0.2s;
+      font-size: 14px;
+    }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: #059669; }
+    .btn-warning { background: var(--warning); }
+    .btn-warning:hover { background: #d97706; }
+    .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: #dc2626; }
+    
+    /* Tombol Aksi Kecil di Tabel */
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* --- 5. TABLE STYLES --- */
+    .table-container { 
+      background: white; padding: 0; border-radius: 12px; border: 1px solid var(--border); 
+      overflow-x: auto; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); 
+    }
+    .bahan-table { width: 100%; border-collapse: collapse; min-width: 1000px; } /* Lebar ditambah */
+    .bahan-table th { 
+      background: var(--bg-light); padding: 14px; text-align: left; 
+      color: var(--text-muted); font-weight: 600; border-bottom: 2px solid var(--border); 
+    }
+    .bahan-table td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .bahan-table tr:last-child td { border-bottom: none; }
+    .text-center { text-align: center; }
+
+    /* Badges */
+    .stok-badge { font-weight: 600; padding: 4px 10px; border-radius: 20px; font-size: 12px; background: #e0f2fe; color: #0284c7; }
+    .stok-low { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+
+    /* --- 6. MODAL --- */
+    .modal-overlay { 
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+      background: rgba(0,0,0,0.5); z-index: 999; backdrop-filter: blur(2px); 
+    }
+    .modal-box { 
+      background: white; width: 90%; max-width: 550px; margin: 40px auto; 
+      padding: 25px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); 
+      animation: slideDown 0.3s ease-out; max-height: 90vh; overflow-y: auto; 
+    }
+    @keyframes slideDown { from {transform: translateY(-20px); opacity: 0;} to {transform: translateY(0); opacity: 1;} }
+
+    /* Modal Form Grid */
+    .form-group { margin-bottom: 15px; }
+    .form-label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 13px; color: var(--text-main); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .modal-footer { display: flex; gap: 10px; margin-top: 25px; justify-content: flex-end; border-top: 1px solid #eee; padding-top: 15px; }
+    
+    .warning-text { color: var(--danger); font-size: 12px; display: none; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="page-title">📦 Stok Bahan Habis Pakai</div>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="cariBahan" class="form-input" placeholder="🔍 Cari Nama Bahan / Kode..." onkeyup="filterBahan()">
+    <button class="btn btn-primary" onclick="loadDataBahan()">🔄 Refresh</button>
+    <button class="btn btn-success" onclick="bukaModalTambah()">+ Tambah Baru</button>
+  </div>
+
+  <div class="table-container">
+    <table class="bahan-table">
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Nama Bahan</th>
+          <th>Kategori</th>
+          <th>Merk</th>
+          <th>Spesifikasi</th> <th>Lokasi</th>
+          <th class="text-center">Stok</th>
+          <th>Satuan</th>
+          <th class="text-center" width="120px">Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="bodyBahan">
+        <tr><td colspan="9" class="text-center">⏳ Memuat data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="modalAdd" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin-top:0;" id="modalTitle">📝 Tambah Bahan Baru</h3>
+      
+      <div class="form-group">
+        <label class="form-label">Kode Bahan (Unik)</label>
+        <input id="newKode" class="form-input" placeholder="Contoh: PLM-005">
+        <small class="warning-text" id="warnEditBahan">⚠️ Mode Edit: Kode tidak bisa diubah</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Nama Bahan</label>
+        <input id="newNama" class="form-input" placeholder="Contoh: Stop Valve">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Kategori</label>
+          <select id="newKategori" class="form-input">
+            <option>Mechanical</option>
+            <option>Electrical</option>
+            <option>Plumbing</option>
+            <option>ATK</option>
+            <option>Lainnya</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Merk</label>
+          <input id="newMerk" class="form-input" placeholder="Contoh: VONE">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Spesifikasi</label>
+        <input id="newSpek" class="form-input" placeholder="Contoh: 1/2 inch">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Lokasi Simpan</label>
+          <input id="newLokasi" class="form-input" placeholder="Lemari Kiri">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Satuan</label>
+          <input id="newSatuan" class="form-input" placeholder="Pcs">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Tanggal Stok Awal</label>
+          <input type="date" id="newTanggal" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stok Awal</label>
+          <input type="number" id="newStok" class="form-input" value="0">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-danger" onclick="tutupModal('modalAdd')">Batal</button>
+        <button class="btn btn-success" onclick="simpanBaru()" id="btnSimpanBahan">💾 Simpan Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalRestock" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">📦 Restock Barang (Masuk)</h3>
+      <input type="hidden" id="restockKode">
+
+      <div class="form-group">
+        <label class="form-label">Nama Barang</label>
+        <input id="restockNama" class="form-input" readonly>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Tanggal Masuk</label>
+        <input type="date" id="restockTanggal" class="form-input">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Jumlah Masuk</label>
+          <input type="number" id="restockQty" class="form-input" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stok Saat Ini</label>
+          <input id="restockCurrent" class="form-input" readonly>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Keterangan / Sumber</label>
+        <input id="restockKet" class="form-input" placeholder="Contoh: Pembelian Toko A / Hibah">
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-danger" onclick="tutupModal('modalRestock')">Batal</button>
+        <button class="btn btn-primary" onclick="prosesRestock()" id="btnProsesRestock">➕ Tambah Stok</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rawDataBahan = [];
+
+    // --- 1. FUNGSI LOAD DATA ---
+    function loadDataBahan() {
+      const tbody = document.getElementById('bodyBahan');
+      tbody.innerHTML = "<tr><td colspan='9' class='text-center'>⏳ Mengambil data terbaru...</td></tr>";
+      
+      google.script.run.withSuccessHandler(data => {
+        rawDataBahan = data;
+        renderTableBahan(data);
+      }).getDataBahan();
+    }
+
+    // --- 2. RENDER TABEL ---
+    function renderTableBahan(data) {
+      const tbody = document.getElementById('bodyBahan');
+      tbody.innerHTML = "";
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='9' class='text-center'>Data Kosong. Silakan tambah data baru.</td></tr>";
+        return;
+      }
+
+      data.forEach(r => {
+        // Logika warna stok menipis (jika < 5)
+        let stokClass = (r[7] < 5) ? "stok-low" : "";
+        
+        // Buat Baris Tabel
+        // r[4] = Merk, r[5] = Spek, r[6] = Lokasi
+        let row = `
+          <tr>
+            <td><b>${r[1]}</b></td>
+            <td>${r[2]}</td>
+            <td>${r[3]}</td>
+            <td>${r[4]}</td>
+            <td>${r[5]}</td> <td>${r[6]}</td>
+            <td class="text-center"><span class="stok-badge ${stokClass}">${r[7]}</span></td>
+            <td>${r[8]}</td>
+            <td class="text-center" style="white-space:nowrap;">
+               <button class="btn btn-warning btn-sm" title="Edit Data" onclick="bukaModalEdit('${r[1]}')">✏️</button>
+               <button class="btn btn-primary btn-sm" title="Restock" onclick="bukaModalRestock('${r[1]}')">➕</button>
+            </td>
+          </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    // --- 3. FILTER / SEARCH ---
+    function filterBahan() {
+      const key = document.getElementById('cariBahan').value.toLowerCase();
+      const filtered = rawDataBahan.filter(r => 
+        String(r[1]).toLowerCase().includes(key) || // Cari Kode
+        String(r[2]).toLowerCase().includes(key) || // Cari Nama
+        String(r[5]).toLowerCase().includes(key)    // Cari Spek
+      );
+      renderTableBahan(filtered);
+    }
+
+    // --- 4. MODAL HANDLERS ---
+    function tutupModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    function resetForm() {
+      document.getElementById('newKode').value = "";
+      document.getElementById('newNama').value = "";
+      document.getElementById('newMerk').value = "";
+      document.getElementById('newSpek').value = "";
+      document.getElementById('newLokasi').value = "";
+      document.getElementById('newSatuan').value = "";
+      document.getElementById('newStok').value = "0";
+      
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('newTanggal').value = today;
+    }
+
+    function bukaModalTambah() {
+      resetForm();
+      document.getElementById('modalTitle').innerText = "📝 Tambah Bahan Baru";
+      document.getElementById('newKode').readOnly = false;
+      document.getElementById('warnEditBahan').style.display = 'none';
+      document.getElementById('modalAdd').style.display = 'block';
+    }
+
+    function bukaModalEdit(kode) {
+      // Cari data berdasarkan Kode
+      const d = rawDataBahan.find(r => r[1] == kode);
+      if(!d) return;
+
+      // Isi form dengan data lama
+      document.getElementById('newKode').value = d[1];
+      document.getElementById('newNama').value = d[2];
+      document.getElementById('newKategori').value = d[3];
+      document.getElementById('newMerk').value = d[4];
+      document.getElementById('newSpek').value = d[5]; // Spek
+      document.getElementById('newLokasi').value = d[6];
+      document.getElementById('newStok').value = d[7];
+      document.getElementById('newSatuan').value = d[8];
+
+      // Kunci Kode agar tidak bisa diedit
+      document.getElementById('modalTitle').innerText = "✏️ Edit Informasi Bahan";
+      document.getElementById('newKode').readOnly = true;
+      document.getElementById('warnEditBahan').style.display = 'block';
+      document.getElementById('modalAdd').style.display = 'block';
+    }
+
+    function bukaModalRestock(kode) {
+      const d = rawDataBahan.find(r => r[1] == kode);
+      if(!d) return;
+
+      document.getElementById('restockKode').value = d[1];
+      document.getElementById('restockNama').value = d[2];
+      document.getElementById('restockCurrent').value = d[7];
+      document.getElementById('restockQty').value = ""; // Kosongkan input jumlah
+      
+      // Set tanggal hari ini
+      document.getElementById('restockTanggal').value = new Date().toISOString().split('T')[0];
+      
+      document.getElementById('modalRestock').style.display = 'block';
+      document.getElementById('restockQty').focus();
+    }
+
+    // --- 5. SUBMIT HANDLERS ---
+    function simpanBaru() {
+      // Validasi Sederhana
+      const kode = document.getElementById('newKode').value;
+      const nama = document.getElementById('newNama').value;
+      if(!kode || !nama) { alert("Kode dan Nama Bahan wajib diisi!"); return; }
+
+      const form = {
+        kode: kode,
+        nama: nama,
+        kategori: document.getElementById('newKategori').value,
+        merk: document.getElementById('newMerk').value,
+        spek: document.getElementById('newSpek').value,
+        lokasi: document.getElementById('newLokasi').value,
+        stok: document.getElementById('newStok').value,
+        satuan: document.getElementById('newSatuan').value,
+        tanggal: document.getElementById('newTanggal').value
+      };
+
+      const btn = document.getElementById('btnSimpanBahan');
+      btn.innerText = "Menyimpan...";
+      btn.disabled = true;
+
+      google.script.run.withSuccessHandler(res => {
+        alert(res);
+        tutupModal('modalAdd');
+        loadDataBahan(); // Reload tabel
+        btn.innerText = "💾 Simpan Data";
+        btn.disabled = false;
+      }).simpanMasterBahan(form);
+    }
+
+    function prosesRestock() {
+      const qty = document.getElementById('restockQty').value;
+      if(!qty || qty <= 0) { alert("Jumlah stok masuk harus lebih dari 0!"); return; }
+
+      const form = {
+        kode: document.getElementById('restockKode').value,
+        nama: document.getElementById('restockNama').value,
+        tanggal: document.getElementById('restockTanggal').value,
+        jumlah: qty,
+        stokAwal: document.getElementById('restockCurrent').value,
+        keterangan: document.getElementById('restockKet').value
+      };
+
+      const btn = document.getElementById('btnProsesRestock');
+      btn.innerText = "Memproses...";
+      btn.disabled = true;
+
+      google.script.run.withSuccessHandler(res => {
+        alert(res);
+        tutupModal('modalRestock');
+        loadDataBahan();
+        btn.innerText = "➕ Tambah Stok";
+        btn.disabled = false;
+      }).tambahStokBahan(form);
+    }
+
+    // Load data saat halaman pertama kali dibuka
+    loadDataBahan();
+  </script>
+</body>
+</html>

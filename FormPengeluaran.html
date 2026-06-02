@@ -1,0 +1,335 @@
+<style>
+  .fp-container { padding: 25px; font-family: 'Poppins', sans-serif; display: flex; flex-direction: column; gap: 20px; }
+  .fp-card { background: white; padding: 25px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+  .fp-title { font-size: 18px; font-weight: 600; color: #1e293b; margin-top: 0; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+  
+  .fp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 13px; font-weight: 500; color: #475569; }
+  .form-control { padding: 10px 15px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-family: inherit; font-size: 14px; transition: 0.2s;}
+  .form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+  
+  .sugesti-pegawai-wrapper { position: relative; }
+  .list-sugesti-pegawai {
+    position: absolute; top: 100%; left: 0; right: 0; background: white;
+    border: 1px solid #cbd5e1; border-top: none; border-radius: 0 0 8px 8px;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 100;
+    max-height: 250px; overflow-y: auto; display: none;
+  }
+  .item-sugesti-pegawai {
+    padding: 10px 15px; cursor: pointer; border-bottom: 1px solid #f1f5f9; 
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .item-sugesti-pegawai:hover { background: #eff6ff; }
+  .item-sugesti-pegawai .nama-peg { font-size: 14px; font-weight: 600; color: #1e293b; }
+  .item-sugesti-pegawai .detail-peg { font-size: 11px; color: #64748b; }
+
+  .fp-search-row { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; }
+  .fp-input-search { flex: 1; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 14px; transition: 0.2s; }
+  .fp-input-search:focus { border-color: #3b82f6; }
+  
+  .fp-btn-refresh { 
+    background: #3b82f6; color: white; border: none; padding: 0 20px; 
+    border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px; 
+    height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; 
+    transition: 0.2s; flex-shrink: 0; white-space: nowrap;
+  }
+  .fp-btn-refresh:hover { background: #2563eb; }
+  
+  .fp-btn-outline { background: #eff6ff; color: #3b82f6; border: 1px solid #bfdbfe; height: 38px; padding: 0 15px; font-size: 13px; }
+  .fp-btn-outline:hover { background: #dbeafe; }
+
+  .result-item { padding: 15px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s; background: #f8fafc;}
+  .result-item:hover { border-color: #3b82f6; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+  .result-name { font-weight: 600; color: #1e293b; font-size: 15px; display:flex; align-items:center; gap:8px;}
+  .result-detail { color: #64748b; font-size: 12px; margin-top: 3px; }
+  .result-stok { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  
+  .custom-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  .custom-table th { background: #f1f5f9; padding: 12px; text-align: left; font-size: 13px; color: #475569; border-bottom: 2px solid #e2e8f0; }
+  .custom-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; font-size: 14px; }
+  .qty-input { width: 80px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; outline:none; }
+  .qty-input:focus { border-color: #3b82f6; }
+  
+  .btn-submit { background: #2563eb; color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; width: 100%; display: flex; justify-content: center; gap: 10px; transition: 0.2s; }
+  .btn-submit:hover { background: #1d4ed8; }
+  .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
+
+  .badge-pdf { background: #fee2e2; color: #dc2626; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 12px; display: inline-block; border: 1px solid #fecaca; transition: 0.2s;}
+  .badge-pdf:hover { background: #fecaca; color: #b91c1c; }
+  .badge { padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+  .bg-orange { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+  .bg-green { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+</style>
+
+<div class="fp-container">
+  <div style="margin-bottom:10px;">
+    <h2 style="margin:0; font-size:24px; color:#1e293b;">📤 Form Pengeluaran BMN</h2>
+  </div>
+
+  <div class="fp-card">
+    <h3 class="fp-title">📋 Data Penerima</h3>
+    <div class="fp-grid">
+      <div class="form-group sugesti-pegawai-wrapper">
+        <label class="form-label">Nama Pengambil</label>
+        <input type="text" id="fpNama" class="form-control" placeholder="Ketik nama pegawai..." oninput="fpCariPegawai()" autocomplete="off">
+        <div id="listPegawai" class="list-sugesti-pegawai"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">NIP / NIK</label>
+        <input type="text" id="fpNip" class="form-control" placeholder="NIP otomatis terisi" readonly style="background:#f1f5f9; color:#64748b;">
+      </div>
+    </div>
+    <div class="fp-grid">
+      <div class="form-group">
+        <label class="form-label">Jabatan / Bagian</label>
+        <input type="text" id="fpJabatan" class="form-control" placeholder="Jabatan otomatis terisi" readonly style="background:#f1f5f9; color:#64748b;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tanggal Pengeluaran</label>
+        <input type="date" id="fpTanggal" class="form-control">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Keperluan</label>
+      <input type="text" id="fpKeperluan" class="form-control" placeholder="Contoh: Kebutuhan Pelatihan PBK">
+    </div>
+  </div>
+
+  <div class="fp-card">
+    <h3 class="fp-title">🛒 Pilih Barang</h3>
+    
+    <div class="fp-search-row">
+      <input type="text" id="fpSearch" class="fp-input-search" placeholder="🔍 Cari nama barang atau spesifikasi (Ketik minimal 2 huruf)..." oninput="fpCariBarang()" autocomplete="off">
+      <button class="fp-btn-refresh" onclick="fpLoadData()">🔄 Refresh Data</button>
+    </div>
+    
+    <div id="fpHasilPencarian" style="max-height: 250px; overflow-y: auto; margin-bottom: 20px;"></div>
+    
+    <hr style="border:0; border-top:1px dashed #cbd5e1; margin:25px 0;">
+
+    <h3 class="fp-title" style="font-size:16px;">📦 Daftar Pengeluaran (Keranjang)</h3>
+    <div style="overflow-x:auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Barang</th>
+            <th>Spesifikasi</th>
+            <th style="text-align:center;">Sisa Stok</th>
+            <th style="width:120px; text-align:center;">Qty Keluar</th>
+            <th style="width:60px; text-align:center;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="fpCartBody">
+          <tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:30px;">Belum ada barang dipilih.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button class="btn-submit" id="btnFpSubmit" onclick="fpSimpan()">💾 Simpan & Cetak PDF</button>
+  </div>
+
+  <div class="fp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+      <h3 class="fp-title" style="margin:0;">📄 Arsip Bukti Transaksi</h3>
+      <button class="fp-btn-refresh fp-btn-outline" onclick="fpLoadArsip()">🔄 Refresh Arsip</button>
+    </div>
+    
+    <div class="fp-search-row">
+      <input type="text" id="fpSearchArsip" class="fp-input-search" placeholder="🔍 Cari Arsip (Nama / Kode / Keperluan)..." oninput="fpFilterArsip()" autocomplete="off">
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Kode Transaksi</th>
+            <th>Nama Pengambil</th>
+            <th>Keperluan</th>
+            <th>Bukti PDF</th>
+          </tr>
+        </thead>
+        <tbody id="fpArsipBody">
+          <tr><td colspan="5" style="text-align:center; padding:20px; color:#64748b;">⏳ Memuat arsip...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let fpDbItems = [];
+  let fpCart = [];
+  let fpDbArsip = [];
+  let fpDbPegawai = []; 
+
+  function fpInit() {
+    document.getElementById('fpTanggal').valueAsDate = new Date();
+    fpLoadData();     
+    fpLoadArsip();    
+    fpLoadPegawai();  
+  }
+
+  function fpLoadPegawai() {
+    google.script.run.withSuccessHandler(data => { fpDbPegawai = data; }).getDataPegawai();
+  }
+
+  function fpCariPegawai() {
+    const val = document.getElementById('fpNama').value.toLowerCase().trim();
+    const list = document.getElementById('listPegawai');
+    document.getElementById('fpNip').value = ""; document.getElementById('fpJabatan').value = "";
+    list.innerHTML = ""; list.style.display = "none";
+    if (!val) return;
+
+    const matches = fpDbPegawai.filter(emp => emp.nama.toLowerCase().includes(val));
+    if (matches.length > 0) {
+      matches.forEach(emp => {
+        const div = document.createElement("div"); div.className = "item-sugesti-pegawai";
+        div.innerHTML = `<span class="nama-peg">${emp.nama}</span><span class="detail-peg">💼 ${emp.jabatan} | NIP: ${emp.nip}</span>`;
+        div.onclick = function() { fpPilihPegawai(emp.nama, emp.nip, emp.jabatan); };
+        list.appendChild(div);
+      });
+      list.style.display = "block";
+    }
+  }
+
+  function fpPilihPegawai(nama, nip, jabatan) {
+    document.getElementById('fpNama').value = nama; document.getElementById('fpNip').value = nip;
+    document.getElementById('fpJabatan').value = jabatan; document.getElementById('listPegawai').style.display = "none";
+    document.getElementById('fpKeperluan').focus();
+  }
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.sugesti-pegawai-wrapper')) {
+      const list = document.getElementById('listPegawai'); if (list) list.style.display = 'none';
+    }
+  });
+
+  function fpLoadData() {
+    const hasil = document.getElementById('fpHasilPencarian'); const input = document.getElementById('fpSearch');
+    hasil.innerHTML = "<div style='padding:15px; text-align:center; color:#64748b;'>⏳ Mengambil data stok terbaru...</div>";
+    google.script.run.withSuccessHandler(data => { fpDbItems = data; hasil.innerHTML = ""; input.value = ""; }).getAllStockItems();
+  }
+
+  function fpCariBarang() {
+    const val = document.getElementById('fpSearch').value.toLowerCase().trim();
+    const hasil = document.getElementById('fpHasilPencarian'); hasil.innerHTML = "";
+    if (!val) return; 
+
+    const matches = fpDbItems.filter(item => {
+       return item.nama.toLowerCase().includes(val) || item.kategori.toLowerCase().includes(val) || item.detail.toLowerCase().includes(val);
+    });
+
+    if (matches.length === 0) {
+       hasil.innerHTML = "<div style='padding:15px; text-align:center; color:#ef4444;'>Pencarian tidak ditemukan / Stok kosong.</div>"; return;
+    }
+
+    matches.forEach(item => {
+       const isAdded = fpCart.find(c => c.kode === item.kode); if(isAdded) return; 
+
+       const div = document.createElement("div"); div.className = "result-item"; div.onclick = () => fpTambahKeCart(item);
+       
+       let badgeColor = item.jenisStok === 'Stok Lama' ? 'bg-orange' : 'bg-green';
+       div.innerHTML = `
+         <div>
+           <div class="result-name">${item.nama} <span class="badge ${badgeColor}">${item.jenisStok}</span></div>
+           <div class="result-detail">${item.detail}</div>
+         </div>
+         <div class="result-stok">Stok: ${item.stok} ${item.satuan}</div>
+       `;
+       hasil.appendChild(div);
+    });
+  }
+
+  function fpTambahKeCart(item) {
+    fpCart.push({ ...item, qtyKeluar: 1 });
+    document.getElementById('fpSearch').value = ""; fpCariBarang(); fpRenderCart();
+  }
+
+  function fpHapusCart(index) { fpCart.splice(index, 1); fpCariBarang(); fpRenderCart(); }
+
+  function fpUpdateQty(index, value) {
+    let val = parseInt(value); if (isNaN(val) || val < 1) val = 1;
+    if (val > fpCart[index].stok) { alert("Jumlah melebihi stok yang tersedia (" + fpCart[index].stok + ")!"); val = fpCart[index].stok; }
+    fpCart[index].qtyKeluar = val; fpRenderCart();
+  }
+
+  function fpRenderCart() {
+    const tbody = document.getElementById('fpCartBody'); tbody.innerHTML = "";
+    if (fpCart.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#94a3b8; padding:30px;'>Belum ada barang dipilih.</td></tr>"; return;
+    }
+
+    fpCart.forEach((item, index) => {
+      let badgeColor = item.jenisStok === 'Stok Lama' ? 'bg-orange' : 'bg-green';
+      tbody.innerHTML += `
+        <tr>
+          <td>
+             <div style="display:flex; align-items:center; gap:5px;"><b>${item.nama}</b><span class="badge ${badgeColor}">${item.jenisStok}</span></div>
+             <small style="color:#64748b;">${item.kategori}</small>
+          </td>
+          <td style="color:#475569;">${item.detail}</td>
+          <td style="text-align:center; font-weight:600; color:#16a34a;">${item.stok}</td>
+          <td style="text-align:center;"><input type="number" class="qty-input" value="${item.qtyKeluar}" min="1" max="${item.stok}" onchange="fpUpdateQty(${index}, this.value)"></td>
+          <td style="text-align:center;"><button onclick="fpHapusCart(${index})" style="background:#fee2e2; border:none; color:#dc2626; cursor:pointer; font-size:14px; padding:8px 12px; border-radius:6px; font-weight:bold;">X</button></td>
+        </tr>
+      `;
+    });
+  }
+
+  function fpSimpan() {
+    const form = {
+      nama: document.getElementById('fpNama').value.trim(), nip: document.getElementById('fpNip').value.trim() || "-",
+      jabatan: document.getElementById('fpJabatan').value.trim() || "-", keterangan: document.getElementById('fpKeperluan').value.trim(),
+      tanggal: document.getElementById('fpTanggal').value,
+      items: fpCart.map(item => ({ kode: item.kode, nama: item.nama, detail: item.detail, satuan: item.satuan, qty: item.qtyKeluar, kategori: item.kategori, logSheet: item.logSheet, sheetOrigin: item.sheetOrigin }))
+    };
+
+    if (!form.nama || !form.keterangan || !form.tanggal) return alert("Mohon lengkapi Nama Pengambil, Tanggal, dan Keperluan!");
+    if (form.items.length === 0) return alert("Pilih minimal 1 barang untuk dikeluarkan!");
+
+    const btn = document.getElementById('btnFpSubmit'); btn.innerHTML = "⏳ Sedang Memproses & Membuat PDF..."; btn.disabled = true;
+
+    google.script.run.withSuccessHandler(res => {
+      if(res.status === 'success') {
+         let a = document.createElement('a'); a.href = res.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+         document.body.appendChild(a); a.click(); a.remove();
+         alert(res.msg);
+         
+         document.getElementById('fpNama').value = ""; document.getElementById('fpNip').value = "";
+         document.getElementById('fpJabatan').value = ""; document.getElementById('fpKeperluan').value = "";
+         fpCart = []; fpRenderCart(); fpLoadData(); fpLoadArsip();
+      } else { alert("GAGAL: " + res.msg); }
+      btn.innerHTML = "💾 Simpan & Cetak PDF"; btn.disabled = false;
+    }).withFailureHandler(err => {
+      alert("Terjadi kesalahan sistem: " + err); btn.innerHTML = "💾 Simpan & Cetak PDF"; btn.disabled = false;
+    }).simpanPengeluaranBMN(form);
+  }
+
+  function fpLoadArsip() {
+    const tbody = document.getElementById('fpArsipBody'); tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding:20px; color:#64748b;'>⏳ Mengambil data arsip terbaru...</td></tr>";
+    google.script.run.withSuccessHandler(data => { fpDbArsip = data; fpRenderArsip(data); }).getDaftarArsip();
+  }
+
+  function fpRenderArsip(data) {
+    const tbody = document.getElementById('fpArsipBody'); tbody.innerHTML = "";
+    if(!data || data.length === 0) { tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#94a3b8; padding:20px;'>Belum ada arsip transaksi.</td></tr>"; return; }
+
+    data.slice(0, 30).forEach(r => {
+      let tgl = r[7]; if (tgl && tgl.length > 10) tgl = tgl.substring(0, 10); 
+      let linkPdf = r[12]; let btnPdf = `<span style="color:#cbd5e1; font-size:12px; font-style:italic;">-</span>`;
+      if (linkPdf && linkPdf.toString().trim() !== "") btnPdf = `<a href="${linkPdf}" target="_blank" rel="noopener noreferrer" class="badge-pdf">📄 Lihat PDF</a>`;
+      tbody.innerHTML += `<tr><td style="color:#64748b;">${tgl}</td><td><b>OUT-${r[1]}</b></td><td style="color:#1e293b;">${r[3]}</td><td style="color:#475569;">${r[6]}</td><td>${btnPdf}</td></tr>`;
+    });
+  }
+
+  function fpFilterArsip() {
+    const val = document.getElementById('fpSearchArsip').value.toLowerCase().trim();
+    if(!val) return fpRenderArsip(fpDbArsip);
+    const filtered = fpDbArsip.filter(r => String(r[1]).toLowerCase().includes(val) || String(r[3]).toLowerCase().includes(val) || String(r[6]).toLowerCase().includes(val));
+    fpRenderArsip(filtered);
+  }
+
+  fpInit();
+</script>
