@@ -101,10 +101,25 @@
     <div class="page-title">📦 Stok Bahan Habis Pakai</div>
   </div>
 
-  <div class="search-bar">
-    <input type="text" id="cariBahan" class="form-input" placeholder="🔍 Cari Nama Bahan / Kode..." onkeyup="filterBahan()">
+  <div class="search-bar" style="flex-wrap: wrap;">
+    <input type="text" id="cariBahan" class="form-input" placeholder="🔍 Cari Nama Bahan / Kode..." onkeyup="filterBahan()" style="flex-grow: 1; min-width: 200px;">
+    
+    <select id="filterKategori" class="form-input" onchange="filterBahan()" style="width: auto;">
+      <option value="">Semua Kategori</option>
+    </select>
+
+    <select id="filterSubKategori" class="form-input" onchange="filterBahan()" style="width: auto;">
+      <option value="">Semua Sub Kategori</option>
+    </select>
+
+    <select id="sortFilter" class="form-input" onchange="filterBahan()" style="width: auto;">
+      <option value="semua">Status: Semua Stok</option>
+      <option value="menipis">Stok Menipis (< 5)</option>
+      <option value="habis">Stok Habis (0)</option>
+    </select>
+    
     <button class="btn btn-primary" onclick="loadDataBahan()">🔄 Refresh</button>
-    <button class="btn btn-success" onclick="bukaModalTambah()">+ Tambah Baru</button>
+    <button class="btn btn-success" onclick="bukaModalTambah()" style="white-space: nowrap;">+ Tambah Baru</button>
   </div>
 
   <div class="table-container">
@@ -132,8 +147,11 @@
       <h3 style="margin-top:0;" id="modalTitle">📝 Tambah Bahan Baru</h3>
       
       <div class="form-group">
-        <label class="form-label">Kode Bahan (Unik)</label>
-        <input id="newKode" class="form-input" placeholder="Contoh: PLM-005">
+        <label class="form-label">Kode Bahan (Ketik Awalan & Klik Tombol)</label>
+        <div style="display: flex; gap: 8px;">
+          <input id="newKode" class="form-input" placeholder="Contoh: ELEC-CBL-" style="text-transform: uppercase;">
+          <button type="button" class="btn btn-primary" onclick="generateNomorUrut()" style="white-space: nowrap;">🔢 Auto Nomor</button>
+        </div>
         <small class="warning-text" id="warnEditBahan">⚠️ Mode Edit: Kode tidak bisa diubah</small>
       </div>
 
@@ -241,8 +259,71 @@
       
       google.script.run.withSuccessHandler(data => {
         rawDataBahan = data;
-        renderTableBahan(data);
+        populateFilters(); // <--- Panggil fungsi pembuat dropdown
+        filterBahan();     // <--- Langsung panggil filterBahan agar data diurutkan A-Z
       }).getDataBahan();
+    }
+
+    // --- FUNGSI MENGISI DROPDOWN FILTER OTOMATIS ---
+    function populateFilters() {
+      const katSet = new Set();
+      const subSet = new Set();
+
+      rawDataBahan.forEach(r => {
+        if (r[3]) katSet.add(r[3]); // Mengambil Kategori (Kolom ke-4)
+        
+        // Membedah Sub Kategori dari bagian tengah Kode (Misal ELEC-CBL-001 -> Ambil CBL)
+        if (r[1] && r[1].includes('-')) {
+          const parts = r[1].split('-');
+          if (parts.length >= 3) subSet.add(parts[1]); 
+        }
+      });
+
+      const filterKat = document.getElementById('filterKategori');
+      const filterSub = document.getElementById('filterSubKategori');
+      
+      filterKat.innerHTML = '<option value="">Semua Kategori</option>';
+      filterSub.innerHTML = '<option value="">Semua Sub Kategori</option>';
+
+      // Urutkan abjad dan masukkan ke pilihan dropdown
+      [...katSet].sort().forEach(k => {
+          filterKat.innerHTML += `<option value="${k}">${k}</option>`;
+      });
+
+      [...subSet].sort().forEach(s => {
+          filterSub.innerHTML += `<option value="${s}">Sub: ${s}</option>`;
+      });
+    }
+
+    // --- FUNGSI MENGISI DROPDOWN FILTER OTOMATIS ---
+    function populateFilters() {
+      const katSet = new Set();
+      const subSet = new Set();
+
+      rawDataBahan.forEach(r => {
+        if (r[3]) katSet.add(r[3]); // Mengambil Kategori Utama
+        
+        // Membedah Sub Kategori dari bagian tengah Kode (Misal ELEC-CBL-001 -> Ambil CBL)
+        if (r[1] && r[1].includes('-')) {
+          const parts = r[1].split('-');
+          if (parts.length >= 3) subSet.add(parts[1]); 
+        }
+      });
+
+      const filterKat = document.getElementById('filterKategori');
+      const filterSub = document.getElementById('filterSubKategori');
+      
+      filterKat.innerHTML = '<option value="">Semua Kategori</option>';
+      filterSub.innerHTML = '<option value="">Semua Sub Kategori</option>';
+
+      // Urutkan dan masukkan ke pilihan
+      [...katSet].sort().forEach(k => {
+          filterKat.innerHTML += `<option value="${k}">${k}</option>`;
+      });
+
+      [...subSet].sort().forEach(s => {
+          filterSub.innerHTML += `<option value="${s}">Sub: ${s}</option>`;
+      });
     }
 
     // --- 2. RENDER TABEL ---
@@ -280,17 +361,135 @@
     }
 
     // --- 3. FILTER / SEARCH ---
+    // --- 3. FILTER / SEARCH & RENDER TABEL ---
     function filterBahan() {
       const key = document.getElementById('cariBahan').value.toLowerCase();
-      const filtered = rawDataBahan.filter(r => 
-        String(r[1]).toLowerCase().includes(key) || // Cari Kode
-        String(r[2]).toLowerCase().includes(key) || // Cari Nama
-        String(r[5]).toLowerCase().includes(key)    // Cari Spek
-      );
-      renderTableBahan(filtered);
+      const sortVal = document.getElementById('sortFilter').value;
+      const valKat = document.getElementById('filterKategori').value.toLowerCase();
+      const valSub = document.getElementById('filterSubKategori').value.toLowerCase();
+      
+      const tbody = document.getElementById('bodyBahan');
+      
+      let filtered = rawDataBahan.filter(r => {
+        const kode = r[1] ? String(r[1]).toLowerCase() : "";
+        const nama = r[2] ? String(r[2]).toLowerCase() : "";
+        const kategori = r[3] ? String(r[3]).toLowerCase() : "";
+        const spek = r[5] ? String(r[5]).toLowerCase() : "";
+        const stok = parseInt(r[7]) || 0; // Kolom ke-8 (Stok)
+        
+        // 1. Filter Pencarian Teks (Mencari di Kode, Nama, Spek)
+        const matchSearch = kode.includes(key) || nama.includes(key) || spek.includes(key);
+        
+        // 2. Filter Status Stok
+        let matchSort = true;
+        if (sortVal === 'menipis') matchSort = (stok < 5 && stok > 0);
+        if (sortVal === 'habis') matchSort = (stok === 0);
+        
+        // 3. Filter Kategori Utama
+        let matchKat = (valKat === "" || kategori === valKat);
+        
+        // 4. Filter Sub Kategori (Mengecek bagian tengah kode)
+        let matchSub = true;
+        if (valSub !== "") {
+          const parts = kode.split('-');
+          if (parts.length >= 3) {
+            matchSub = (parts[1] === valSub);
+          } else {
+            matchSub = false; // Jika kode tidak punya sub, buang dari hasil
+          }
+        }
+        
+        return matchSearch && matchSort && matchKat && matchSub;
+      });
+
+      // --- MENGURUTKAN NAMA SESUAI ABJAD (A-Z) ---
+      filtered.sort((a, b) => {
+        const namaA = (a[2] || "").toString().toLowerCase();
+        const namaB = (b[2] || "").toString().toLowerCase();
+        if (namaA < namaB) return -1;
+        if (namaA > namaB) return 1;
+        return 0;
+      });
+
+      tbody.innerHTML = "";
+      
+      // Render jika data kosong
+      if (filtered.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='9' class='text-center' style='padding:20px; color:#94a3b8;'>Tidak ada data yang cocok dengan filter pencarian.</td></tr>";
+        return;
+      }
+
+      // Render Baris Data
+      filtered.forEach(r => {
+        let stokClass = (r[7] < 5) ? "stok-low" : "";
+        
+        let row = `
+          <tr>
+            <td><b>${r[1]}</b></td>
+            <td>${r[2]}</td>
+            <td>${r[3]}</td>
+            <td>${r[4]}</td>
+            <td>${r[5]}</td>
+            <td>${r[6]}</td>
+            <td class="text-center"><span class="stok-badge ${stokClass}">${r[7]}</span></td>
+            <td>${r[8]}</td>
+            <td class="text-center" style="white-space:nowrap;">
+               <button class="btn btn-warning btn-sm" title="Edit Data" onclick="bukaModalEdit('${r[1]}')">✏️</button>
+               <button class="btn btn-primary btn-sm" title="Restock" onclick="bukaModalRestock('${r[1]}')">➕</button>
+            </td>
+          </tr>`;
+        tbody.innerHTML += row;
+      });
     }
 
     // --- 4. MODAL HANDLERS ---
+        // --- FUNGSI PENCARI NOMOR URUT SPESIFIK ---
+    function generateNomorUrut() {
+      // Jika mode Edit (Readonly), jangan jalankan agar kode lama aman
+      if (document.getElementById('newKode').readOnly) return;
+      
+      // Ambil teks yang diketik user
+      let prefix = document.getElementById('newKode').value.trim().toUpperCase();
+      
+      if (!prefix) {
+        alert("Ketikkan awalan kodenya dulu!\nContoh: ELEC-CBL-");
+        return;
+      }
+
+      // Pastikan selalu diakhiri dengan tanda strip (-) sebelum mencari nomor
+      if (!prefix.endsWith("-")) {
+        prefix += "-";
+      }
+
+      let maxNum = 0;
+      
+      // Pindai seluruh data bahan di tabel database
+      rawDataBahan.forEach(r => {
+        const kodeDb = r[1] ? r[1].toString().toUpperCase() : "";
+        
+        // Cek jika kode di database diawali dengan prefix user (misal "ELEC-CBL-")
+        if (kodeDb.startsWith(prefix)) {
+          // Potong prefix-nya, ambil sisa karakternya
+          const sisaTeks = kodeDb.substring(prefix.length);
+          // Cari angka yang ada di depan sisa teks
+          const match = sisaTeks.match(/^\d+/); 
+          if (match) {
+            const num = parseInt(match[0]);
+            // Cari angka yang paling besar
+            if (num > maxNum) maxNum = num;
+          }
+        }
+      });
+
+      // Tambahkan 1 dari angka terbesar yang ditemukan
+      const nextNum = maxNum + 1;
+      // Jadikan format 3 digit (001, 002, dst)
+      const nextStr = nextNum.toString().padStart(3, '0');
+      
+      // Masukkan hasilnya kembali ke input form
+      document.getElementById('newKode').value = prefix + nextStr;
+    }
+
     function tutupModal(id) {
       document.getElementById(id).style.display = 'none';
     }

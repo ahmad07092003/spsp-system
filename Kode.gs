@@ -9,7 +9,7 @@ const ID_FOLDER_PDF = "158VxAr9yTMRynmFdwicrYXCRGmKBR38B";
 function doGet(e) {
   return HtmlService.createTemplateFromFile('Index')
       .evaluate()
-      .setTitle('SPSP System')
+      .setTitle('SIMANTAP - BBPVP Bekasi') // <--- Menjadi seperti ini
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
