@@ -1,152 +1,73 @@
 <style>
-  /* =========================================
-     1. LAYOUT & CONTAINER
-     ========================================= */
-  .page-container {
-    display: flex; flex-direction: column; gap: 20px; height: 100%;
-    font-family: 'Poppins', sans-serif;
-  }
-  .header-section { display: flex; justify-content: space-between; align-items: center; }
-  .page-title { font-size: 24px; font-weight: 700; color: #1e293b; margin: 0; }
-
-  .main-card {
-    background: white; border-radius: 12px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    border: 1px solid #e2e8f0;
-    display: flex; flex-direction: column; flex-grow: 1;
-    overflow: hidden; max-height: calc(100vh - 100px);
-  }
-
-  /* =========================================
-     2. TOOLBAR & INPUTS
-     ========================================= */
-  .toolbar {
-    padding: 20px; border-bottom: 1px solid #f1f5f9;
-    display: flex; gap: 15px; align-items: center; background: white;
-  }
-  .search-input-wrapper { flex-grow: 1; position: relative; }
-  .form-input-search {
-    width: 100%; padding: 10px 15px 10px 40px;
-    border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 14px;
-  }
-  .search-input-wrapper::before {
-    content: "🔍"; position: absolute; left: 12px; top: 50%;
-    transform: translateY(-50%); opacity: 0.5;
-  }
-
-  /* FORM ELEMENTS */
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
-  .form-group { margin-bottom: 15px; }
-  .form-label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 12px; color: #475569; }
-  
-  .form-input, .form-select, .form-textarea {
-    width: 100%; padding: 9px 12px;
-    border: 1px solid #cbd5e1; border-radius: 6px;
-    outline: none; font-size: 13px; box-sizing: border-box;
-    transition: 0.2s; font-family: 'Poppins', sans-serif;
-  }
-  .form-input:focus, .form-textarea:focus { border-color: #3b82f6; }
-  
-  /* TEXTAREA KHUSUS */
-  .form-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
-
-  /* =========================================
-     3. BUTTONS
-     ========================================= */
-  .btn {
-    border: none; padding: 10px 20px; border-radius: 8px;
-    cursor: pointer; font-weight: 600; font-size: 13px;
-    display: flex; align-items: center; gap: 8px; transition: all 0.2s ease;
-  }
-  .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
-  .btn-add { background: #10b981; color: white; }
-  
-  .btn-blue-icon {
-    background: #3b82f6; color: white; border: none; padding: 0 15px;
-    border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px;
-    height: 40px; min-width: 40px; display: flex; align-items: center; justify-content: center;
-    transition: all 0.2s ease;
-  }
-  .btn-blue-icon:hover { background: #2563eb; transform: translateY(-2px); }
-
-  .btn-action-small {
-    border: none; padding: 6px 12px; font-size: 11px; border-radius: 6px;
-    color: white; cursor: pointer; transition: all 0.2s; font-weight: 500;
-  }
-  .btn-edit { background: #f59e0b; }
-  .btn-edit:hover { background: #d97706; transform: translateY(-2px); }
-  .btn-history { background: #3b82f6; margin-left: 5px; }
-  .btn-history:hover { background: #2563eb; transform: translateY(-2px); }
-
-  /* =========================================
-     4. TABLE STYLES
-     ========================================= */
-  .table-scroll-area { overflow: auto; flex-grow: 1; }
-  .alat-table { width: 100%; border-collapse: collapse; min-width: 1300px; }
-  .alat-table th {
-    background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
-    padding: 14px 15px; text-align: left; border-bottom: 2px solid #e2e8f0;
-    position: sticky; top: 0; z-index: 10; white-space: nowrap;
-  }
-  .alat-table td {
-    padding: 12px 15px; border-bottom: 1px solid #f1f5f9;
-    color: #334155; font-size: 13px; vertical-align: middle;
-  }
-  .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; min-width: 25px; text-align: center; }
-  .badge-baik { background: #dcfce7; color: #166534; }
-  .badge-rusak { background: #fee2e2; color: #991b1b; }
-
-  /* THUMBNAIL FOTO DI TABEL */
-  .thumb-img {
-    width: 50px; height: 50px; object-fit: cover;
-    border-radius: 8px; border: 1px solid #e2e8f0;
-    cursor: zoom-in; transition: 0.2s; background: white;
-  }
-  .thumb-img:hover { border-color: #3b82f6; transform: scale(1.5); z-index:99; position:relative; }
-  .no-img {
-    width: 50px; height: 50px; background: #f1f5f9; border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    color: #cbd5e1; font-size: 20px;
-  }
-
-  /* =========================================
-     5. MODAL & UPLOAD
-     ========================================= */
-  .modal-overlay-alat {
-    display: none; position: fixed; top: 0; left: 0;
-    width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7);
-    z-index: 2000; backdrop-filter: blur(4px);
-  }
-  .modal-box-alat {
-    background: white; width: 90%; max-width: 700px;
-    margin: 3% auto; padding: 30px; border-radius: 16px;
-    max-height: 90vh; overflow-y: auto;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-    animation: slideUp 0.3s ease;
-  }
-  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-
-  /* AREA UPLOAD FOTO */
-  .upload-area {
-    background: #f8fafc; padding: 20px; border-radius: 12px;
-    border: 2px dashed #cbd5e1; text-align: center; margin-bottom: 20px;
-    transition: 0.2s; position: relative;
-  }
-  .upload-area:hover { border-color: #3b82f6; background: #eff6ff; }
+.page-container { display: flex; flex-direction: column; gap: 20px; height: 100%; font-family: 'Poppins', sans-serif; }
+.header-section { display: flex; justify-content: space-between; align-items: center; }
+.page-title { font-size: 24px; font-weight: 700; color: #1e293b; margin: 0; }
+.main-card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0; display: flex; flex-direction: column; flex-grow: 1; overflow: hidden; max-height: calc(100vh - 100px); }
+.toolbar { padding: 20px; border-bottom: 1px solid #f1f5f9; display: flex; gap: 15px; align-items: center; background: white; }
+.search-input-wrapper { flex-grow: 1; position: relative; }
+.form-input-search { width: 100%; padding: 10px 15px 10px 40px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 14px; }
+.search-input-wrapper::before { content: "🔍"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: 0.5; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+.form-group { margin-bottom: 15px; }
+.form-label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 12px; color: #475569; }
+.form-input, .form-select, .form-textarea { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; font-size: 13px; box-sizing: border-box; transition: 0.2s; font-family: 'Poppins', sans-serif; }
+.form-input:focus, .form-textarea:focus { border-color: #3b82f6; }
+.form-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+.btn { border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; transition: all 0.2s ease; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+.btn-add { background: #10b981; color: white; }
+.btn-primary { background: #3b82f6; color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-blue-icon { background: #3b82f6; color: white; border: none; padding: 0 15px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px; height: 40px; min-width: 40px; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; }
+.btn-blue-icon:hover { background: #2563eb; transform: translateY(-2px); }
+.btn-action-small { border: none; padding: 6px; font-size: 14px; border-radius: 6px; color: white; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+.btn-edit { background: #f59e0b; }
+.btn-edit:hover { background: #d97706; transform: translateY(-2px); }
+.btn-history { background: #3b82f6; }
+.btn-history:hover { background: #2563eb; transform: translateY(-2px); }
+.table-scroll-area { overflow: auto; flex-grow: 1; }
+.alat-table { width: 100%; border-collapse: collapse; min-width: 1300px; }
+.alat-table th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; padding: 14px 15px; text-align: left; border-bottom: 2px solid #e2e8f0; position: sticky; top: 0; z-index: 10; white-space: nowrap; }
+.alat-table td { padding: 12px 15px; border-bottom: 1px solid #f1f5f9; color: #334155; font-size: 13px; vertical-align: top; } /* Vertical-align top agar list terlihat rapi */
+.badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; min-width: 25px; text-align: center; }
+.badge-baik { background: #dcfce7; color: #166534; }
+.badge-rusak { background: #fee2e2; color: #991b1b; }
+.thumb-img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; cursor: zoom-in; transition: 0.2s; background: white; }
+.thumb-img:hover { border-color: #3b82f6; transform: scale(1.5); z-index:99; position:relative; }
+.no-img { width: 50px; height: 50px; background: #f1f5f9; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #cbd5e1; font-size: 20px; }
+.modal-overlay-alat { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 2000; backdrop-filter: blur(4px); justify-content:center; align-items:center; }
+.modal-box-alat { background: white; width: 90%; max-width: 700px; padding: 30px; border-radius: 16px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); animation: slideUp 0.3s ease; }
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.upload-area { background: #f8fafc; padding: 20px; border-radius: 12px; border: 2px dashed #cbd5e1; text-align: center; margin-bottom: 20px; transition: 0.2s; position: relative; }
+.upload-area:hover { border-color: #3b82f6; background: #eff6ff; }
+.tag-kelengkapan { background: #e0f2fe; color: #0284c7; padding: 4px 10px; border-radius: 20px; font-size: 11px; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; border: 1px solid #bae6fd; }
+.tag-kelengkapan span { cursor: pointer; color: #ef4444; font-weight: bold; padding: 0 4px; }
+.tag-kelengkapan span:hover { background: #fee2e2; border-radius: 50%; }
 </style>
 
 <div class="page-container">
   <div class="header-section">
     <h2 class="page-title">Data Inventaris Peralatan</h2>
   </div>
-
   <div class="main-card">
-    <div class="toolbar">
-      <div class="search-input-wrapper">
+    
+    <div class="toolbar" style="flex-wrap: wrap;">
+      <div class="search-input-wrapper" style="min-width: 250px;">
         <input type="text" id="cariAlat" class="form-input-search" placeholder="Cari Nama Alat, Kode, Merk, atau NUP..." onkeyup="filterAlat()">
       </div>
-      <button class="btn-blue-icon" onclick="loadDataAlat()" title="Refresh Data">🔄 Refresh</button>
+      
+      <select id="filterKategoriAlat" class="form-input" style="width: 200px; cursor: pointer;" onchange="filterAlat()">
+        <option value="">Semua Kategori</option>
+        <option value="Hand Tools">Hand Tools</option>
+        <option value="Power Tools">Power Tools</option>
+        <option value="Measuring Tools">Measuring Tools</option>
+        <option value="Electrical">Electrical</option>
+        <option value="IT & Komputer">IT & Komputer</option>
+        <option value="Lainnya">Lainnya</option>
+      </select>
+
+      <button class="btn-blue-icon" onclick="loadDataAlat()" title="Refresh Data">🔄</button>
       <button class="btn btn-add" onclick="bukaModalAlat()">+ Tambah Alat</button>
     </div>
 
@@ -167,31 +88,30 @@
             <th class="text-center">Rusak</th>
             <th>Satuan</th>
             <th style="color:#0ea5e9;">Tahun</th>
-            <th>Aksi</th>
+            <th style="color:#0ea5e9; min-width: 150px;">Kelengkapan</th>
+            <th style="text-align:center;">Aksi</th>
           </tr>
         </thead>
         <tbody id="bodyAlat">
-          <tr><td colspan="14" style="text-align:center; padding: 40px; color:#64748b;">⏳ Memuat data...</td></tr>
+          <tr><td colspan="15" style="text-align:center; padding: 40px; color:#64748b;">⏳ Memuat data...</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 </div>
 
+<!-- MODAL FORM INPUT ALAT -->
 <div id="modalAlatWrapper" class="modal-overlay-alat">
-  <div class="modal-box-alat">
+  <div class="modal-box-alat" style="margin: 3% auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; border-bottom:1px solid #f1f5f9; padding-bottom:15px;">
         <h3 style="margin:0; font-size:20px; color:#1e293b;">🛠️ Kelola Data Alat</h3>
         <span onclick="tutupModalAlat()" style="cursor:pointer; font-size:20px; color:#94a3b8; transition:0.2s;">✕</span>
     </div>
     
     <div class="upload-area">
-        <label class="form-label" style="font-size:13px; margin-bottom:10px; cursor:pointer;">
-            📸 Klik tombol di bawah untuk Upload Foto
-        </label>
+        <label class="form-label" style="font-size:13px; margin-bottom:10px; cursor:pointer;">📸 Klik tombol di bawah untuk Upload Foto</label>
         <input type="file" id="alatFoto" accept="image/*" style="display:none;" onchange="previewImage(this)">
         <input type="button" value="Pilih File Foto" onclick="document.getElementById('alatFoto').click()" style="padding:8px 15px; cursor:pointer; margin-bottom:5px; background:#e2e8f0; border:none; border-radius:5px; font-weight:600;">
-        
         <input type="hidden" id="alatFotoLama">
         <div id="previewFotoArea" style="margin-top:10px;">
             <span style="font-size:12px; color:#64748b;">Belum ada foto dipilih</span>
@@ -201,8 +121,13 @@
     <div class="grid-2">
       <div class="form-group">
         <label class="form-label">Kode Alat (ID Lokal)</label>
-        <input id="alatKode" class="form-input" placeholder="Misal: HT-KP-001">
-        <small style="color:red; display:none; font-size:11px; margin-top:4px;" id="warnEditAlat">⚠️ Mode Edit: Kode tidak bisa diubah</small>
+        <input type="hidden" id="alatKodeLama">
+        <div style="display:flex; gap:5px;">
+          <input id="alatKode" class="form-input" placeholder="Ketik Awalan (Misal: HT-KRP)" onkeyup="this.value = this.value.toUpperCase()">
+          <button type="button" class="btn btn-primary" onclick="autoGenerateKode()" title="Generate Nomor Otomatis" style="padding: 0 15px; border-radius: 6px; font-weight: bold; background: #0ea5e9;">+ Nomor</button>
+        </div>
+        <small style="color:#0ea5e9; font-size:11px; margin-top:4px;" id="hintKodeAlat">💡 Ketik awalan (Contoh: <b>HT-KRP</b>), lalu klik tombol <b>+ Nomor</b>.</small>
+        <small style="color:#d97706; display:none; font-size:11px; margin-top:4px;" id="warnEditAlat">⚠️ Hati-hati saat mengubah Kode, pastikan sesuai fisik.</small>
       </div>
       <div class="form-group">
         <label class="form-label">Nama Barang</label>
@@ -248,18 +173,28 @@
         </div>
     </div>
 
-    <div class="grid-2">
-      <div class="form-group">
-        <label class="form-label">Lokasi Simpan</label>
-        <input id="alatLokasi" class="form-input" placeholder="Rak/Lemari">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Satuan</label>
-        <input id="alatSatuan" class="form-input" placeholder="Pcs/Set/Unit">
-      </div>
+    <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Lokasi Simpan</label>
+          <input id="alatLokasi" class="form-input" placeholder="Rak/Lemari">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Satuan</label>
+          <input id="alatSatuan" class="form-input" placeholder="Pcs/Set/Unit">
+        </div>
+       
+       <!-- PERBAIKAN: INPUT KELENGKAPAN MENGGUNAKAN LIST DINAMIS -->
+       <div class="form-group">
+          <label class="form-label">Kelengkapan</label>
+          <div style="display:flex; gap:5px;">
+            <input id="alatKelengkapanTemp" class="form-input" placeholder="Ketik, klik +" onkeypress="if(event.key === 'Enter') { event.preventDefault(); tambahKelengkapanItem(); }">
+            <button type="button" class="btn btn-primary" onclick="tambahKelengkapanItem()" style="padding: 0 15px; font-weight:bold; background:#0ea5e9;">+</button>
+          </div>
+          <div id="alatKelengkapanBox" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;"></div>
+        </div>
     </div>
 
-    <div style="background:#f8fafc; padding:15px; border-radius:10px; border:1px solid #e2e8f0;">
+    <div style="background:#f8fafc; padding:15px; border-radius:10px; border:1px solid #e2e8f0; margin-top:10px;">
         <label class="form-label" style="margin-bottom:10px;">Jumlah Stok:</label>
         <div class="grid-2">
             <div class="form-group" style="margin:0;">
@@ -280,8 +215,9 @@
   </div>
 </div>
 
-<div id="modalHistory" class="modal-overlay-alat">
-  <div class="modal-box-alat" style="max-width:700px;">
+<!-- MODAL RIWAYAT PEMINJAMAN -->
+<div id="modalHistory" class="modal-overlay-alat" style="display:none;">
+  <div class="modal-box-alat" style="max-width:700px; margin: auto;">
     <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
         <h3 style="margin:0;">📜 Riwayat Peminjaman</h3>
         <span onclick="document.getElementById('modalHistory').style.display='none'" style="cursor:pointer; font-size:20px;">✕</span>
@@ -290,13 +226,30 @@
   </div>
 </div>
 
+<!-- MODAL POPUP LIHAT SELURUH KELENGKAPAN -->
+<div id="modalLihatKelengkapan" class="modal-overlay-alat" style="display:none; z-index:2001;">
+  <div class="modal-box-alat" style="width:90%; max-width:400px; padding:25px; margin:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:15px; border-bottom:1px solid #eee; padding-bottom:10px;">
+      <div>
+        <h3 style="margin:0; font-size:18px; color:#1e293b;">Daftar Kelengkapan</h3>
+        <small id="kelengkapanSubtitle" style="color:#64748b;">Nama Barang</small>
+      </div>
+      <span onclick="document.getElementById('modalLihatKelengkapan').style.display='none'" style="cursor:pointer; font-size:20px; color:#94a3b8;">✕</span>
+    </div>
+    <ol id="listFullKelengkapan" style="margin:0; padding-left:20px; color:#334155; font-size:14px; line-height:1.8; max-height: 250px; overflow-y:auto;"></ol>
+    <button class="btn" style="width:100%; justify-content:center; margin-top:20px; background:#f1f5f9; color:#475569;" onclick="document.getElementById('modalLihatKelengkapan').style.display='none'">Tutup</button>
+  </div>
+</div>
+
 <script>
   let rawDataAlat = [];
+  
+  // Array lokal untuk menyimpan list kelengkapan saat input/edit
+  let arrKelengkapanTemp = []; 
 
   function loadDataAlat() {
-    document.getElementById('bodyAlat').innerHTML = "<tr><td colspan='14' style='text-align:center; padding:40px; color:#64748b;'>⏳ Mengambil data terbaru...</td></tr>";
+    document.getElementById('bodyAlat').innerHTML = "<tr><td colspan='15' style='text-align:center; padding:40px; color:#64748b;'>⏳ Mengambil data terbaru...</td></tr>";
     
-    // Cek Role
     if (typeof CURRENT_ROLE !== 'undefined' && CURRENT_ROLE === 'user') {
         document.querySelector('.btn-add').style.display = 'none';
     } else {
@@ -304,61 +257,155 @@
         if(btnAdd) btnAdd.style.display = 'flex';
     }
 
-    google.script.run.withSuccessHandler(data => {
-      rawDataAlat = data;
-      renderTableAlat(data);
-    }).getDataPeralatan(); 
+    google.script.run
+      .withSuccessHandler(data => {
+        rawDataAlat = data;
+        renderTableAlat(data);
+      })
+      .withFailureHandler(err => {
+         document.getElementById('bodyAlat').innerHTML = `<tr><td colspan='15' style='text-align:center; color:red; padding:40px;'>Gagal Memuat Data: ${err}</td></tr>`;
+      })
+      .getDataPeralatan(); 
   }
 
   function renderTableAlat(data) {
     const tbody = document.getElementById('bodyAlat');
-    tbody.innerHTML = "";
-    if (!data || data.length === 0) {
-      tbody.innerHTML = "<tr><td colspan='14' style='text-align:center; padding:30px;'>Data Kosong.</td></tr>";
-      return;
-    }
-
-    const isUser = (typeof CURRENT_ROLE !== 'undefined' && CURRENT_ROLE === 'user');
-
-    data.forEach(r => {
-      let actionButtons = isUser ? 
-          `<span style="color:#ccc; font-size:12px;">🔒</span>` :
-          `<div style="display:flex; gap:5px;">
-              <button class="btn-action-small btn-edit" onclick="editAlat('${r[1]}')">Edit</button>
-              <button class="btn-action-small btn-history" onclick="showHistory('${r[1]}', '${r[2]}')">History</button>
-           </div>`;
-
-      // LOGIKA TAMPIL FOTO (Index 14)
-      let urlFoto = r[14];
-      let fotoHtml = `<div class="no-img">📷</div>`;
-      if (urlFoto && urlFoto.includes("http")) {
-          fotoHtml = `<img src="${urlFoto}" class="thumb-img" onclick="window.open('${urlFoto}','_blank')" title="Klik untuk perbesar">`;
+    try {
+      tbody.innerHTML = "";
+      if (!data || data.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='15' style='text-align:center; padding:30px;'>Data Kosong.</td></tr>";
+        return;
       }
 
-      // Format Spek (Newlines)
-      let spekTampil = r[5] ? r[5].replace(/\n/g, "<br>") : "-";
+      const isUser = (typeof CURRENT_ROLE !== 'undefined' && CURRENT_ROLE === 'user');
+      let htmlRows = "";
 
-      tbody.innerHTML += `
-        <tr>
-          <td>${fotoHtml}</td> 
-          <td><b>${r[1]}</b></td>
-          <td>${r[2]}</td>
-          <td>${r[3]}</td>
-          <td>${r[4]}</td>
-          <td style="font-size:12px; color:#64748b; white-space: pre-wrap;">${spekTampil}</td> 
-          <td style="color:#0284c7; font-weight:500;">${r[6]}</td> 
-          <td style="color:#0284c7; font-weight:500;">${r[7]}</td>
-          <td>${r[8]}</td>
-          <td style="text-align:center"><span class="badge badge-baik">${r[11]}</span></td>  
-          <td style="text-align:center"><span class="badge badge-rusak">${r[12]}</span></td> 
-          <td>${r[10]}</td>
-          <td>${r[13]}</td> 
-          <td>${actionButtons}</td>
-        </tr>`;
+      data.forEach(r => {
+        const safeKode = String(r[1] || "").replace(/'/g, "\\'");
+        const safeNama = String(r[2] || "").replace(/'/g, "\\'");
+
+        let actionButtons = isUser ? 
+            `<span style="color:#ccc; font-size:12px;">🔒</span>` :
+            `<div style="display:flex; gap:5px; justify-content:center;">
+                <button class="btn-action-small btn-edit" onclick="editAlat('${safeKode}')" title="Edit Alat" style="padding:6px; font-size:14px;">✏️</button>
+                <button class="btn-action-small btn-history" onclick="showHistory('${safeKode}', '${safeNama}')" title="Riwayat Peminjaman" style="padding:6px; font-size:14px;">🕒</button>
+                <button class="btn-action-small" style="background:#ef4444; color:white; padding:6px; font-size:14px;" onclick="hapusDataAlat('${safeKode}', '${safeNama}')" title="Hapus Data">🗑️</button>
+             </div>`;
+
+        let fotoHtml = `<span style="color:#cbd5e1; font-size:18px;">📷</span>`;
+        if (r[14] && r[14] !== "-" && String(r[14]).length > 10) {
+          let url = r[14]; let id = "";
+          if (url.includes("id=")) id = url.split("id=")[1].split("&")[0];
+          else if (url.includes("/d/")) id = url.split("/d/")[1].split("/")[0];
+                
+          if (id) {
+              let imgSrc = "https://lh3.googleusercontent.com/d/" + id;
+              fotoHtml = `<img src="${imgSrc}" onclick="bukaFotoBesar('${id}', '${url}')" style="cursor: pointer; width: 50px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s;" title="Klik untuk perbesar">`;
+          } else {
+              fotoHtml = `<a href="${url}" target="_blank" style="text-decoration:none; font-size:18px;" title="Buka Link Foto"> 🔗 </a>`;
+          }
+        }
+
+        let spekTampil = r[5] ? String(r[5]).replace(/\n/g, "<br>") : "-";
+        
+        // --- LOGIKA MENYINGKAT KELENGKAPAN ---
+        let kelengkapanRaw = r[15] || "";
+        let kelengkapanTampil = "-";
+        
+        if (kelengkapanRaw.trim() !== "" && kelengkapanRaw.trim() !== "-") {
+            let listK = kelengkapanRaw.split('\n').filter(k => k.trim() !== "");
+            if (listK.length > 0) {
+                if (listK.length <= 2) {
+                    // Jika <= 2, tampilkan semua dengan list number
+                    kelengkapanTampil = listK.map((k, idx) => `<div style="margin-bottom:2px;">${idx+1}. ${k}</div>`).join('');
+                } else {
+                    // Jika > 2, tampilkan 2 saja lalu tombol selengkapnya
+                    let visibleK = listK.slice(0, 2).map((k, idx) => `<div style="margin-bottom:2px;">${idx+1}. ${k}</div>`).join('');
+                    let sisa = listK.length - 2;
+                    let safeJsonArray = JSON.stringify(listK).replace(/"/g, '&quot;').replace(/'/g, "\\'");
+                    
+                    kelengkapanTampil = `
+                        ${visibleK}
+                        <div style="margin-top:5px;">
+                          <span style="cursor:pointer; color:#0ea5e9; font-size:11px; font-weight:600; background:#f0f9ff; padding:2px 6px; border-radius:4px; border:1px solid #bae6fd;" onclick="bukaModalFullKelengkapan('${safeJsonArray}', '${safeNama}')">
+                            +${sisa} Lainnya
+                          </span>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        htmlRows += `
+          <tr>
+            <td>${fotoHtml}</td> 
+            <td><b>${r[1]}</b></td>
+            <td>${r[2]}</td>
+            <td>${r[3]}</td>
+            <td>${r[4]}</td>
+            <td style="font-size:12px; color:#64748b; white-space: pre-wrap;">${spekTampil}</td> 
+            <td style="color:#0284c7; font-weight:500;">${r[6]}</td> 
+            <td style="color:#0284c7; font-weight:500;">${r[7]}</td>
+            <td>${r[8]}</td>
+            <td style="text-align:center"><span class="badge badge-baik">${r[11]}</span></td>  
+            <td style="text-align:center"><span class="badge badge-rusak">${r[12]}</span></td> 
+            <td>${r[10]}</td>
+            <td>${r[13]}</td> 
+            <td style="color:#334155; font-size:12px;">${kelengkapanTampil}</td> 
+            <td>${actionButtons}</td>
+          </tr>`;
+      });
+      
+      tbody.innerHTML = htmlRows;
+    } catch(e) {
+      tbody.innerHTML = `<tr><td colspan='15' style='text-align:center; color:red; padding:30px;'>Error Render UI: ${e.message}</td></tr>`;
+    }
+  }
+
+  // --- LOGIKA INPUT MULTIPLE KELENGKAPAN ---
+  function tambahKelengkapanItem() {
+    let inp = document.getElementById('alatKelengkapanTemp');
+    let val = inp.value.trim();
+    if (val) {
+        arrKelengkapanTemp.push(val);
+        inp.value = "";
+        renderBoxKelengkapan();
+    }
+  }
+
+  function hapusKelengkapanItem(index) {
+    arrKelengkapanTemp.splice(index, 1);
+    renderBoxKelengkapan();
+  }
+
+  function renderBoxKelengkapan() {
+    const box = document.getElementById('alatKelengkapanBox');
+    box.innerHTML = "";
+    arrKelengkapanTemp.forEach((item, index) => {
+        box.innerHTML += `<div class="tag-kelengkapan">${item} <span onclick="hapusKelengkapanItem(${index})">✕</span></div>`;
     });
   }
 
-  // --- PREVIEW FOTO UPLOAD ---
+  function bukaModalFullKelengkapan(jsonArrStr, namaBarang) {
+    const list = JSON.parse(jsonArrStr);
+    document.getElementById('kelengkapanSubtitle').innerText = namaBarang;
+    
+    const ol = document.getElementById('listFullKelengkapan');
+    ol.innerHTML = "";
+    list.forEach(k => {
+        ol.innerHTML += `<li style="margin-bottom:5px; border-bottom:1px dashed #e2e8f0; padding-bottom:5px;">${k}</li>`;
+    });
+    
+    document.getElementById('modalLihatKelengkapan').style.display = 'flex';
+  }
+
+  function bukaFotoBesar(idFoto, urlAsli) {
+    const imgSrcBesar = "https://lh3.googleusercontent.com/d/" + idFoto;
+    document.getElementById('imgFotoBesar').src = imgSrcBesar;
+    document.getElementById('linkFotoBesar').href = urlAsli;
+    document.getElementById('modalFotoBesar').style.display = 'flex';
+  }
+
   function previewImage(input) {
       const previewDiv = document.getElementById('previewFotoArea');
       if (input.files && input.files[0]) {
@@ -377,18 +424,25 @@
 
   function filterAlat() {
     const key = document.getElementById('cariAlat').value.toLowerCase();
-    const filtered = rawDataAlat.filter(r => 
+    const kategoriFilter = document.getElementById('filterKategoriAlat').value.toLowerCase();
+    
+    const filtered = rawDataAlat.filter(r => {
+      const matchTeks = 
         String(r[1]).toLowerCase().includes(key) || 
         String(r[2]).toLowerCase().includes(key) || 
         String(r[4]).toLowerCase().includes(key) || 
         String(r[6]).toLowerCase().includes(key) || 
-        String(r[7]).toLowerCase().includes(key)
-    );
+        String(r[7]).toLowerCase().includes(key);
+      
+      const matchKategori = kategoriFilter === "" || String(r[3]).toLowerCase() === kategoriFilter;
+      return matchTeks && matchKategori;
+    });
+    
     renderTableAlat(filtered);
   }
 
   function resetFormAlat() {
-    const ids = ['alatKode','alatNama','alatMerk','alatSpek','alatKodeBarang','alatNup','alatTahun','alatLokasi','alatSatuan','alatFoto','alatFotoLama'];
+    const ids = ['alatKodeLama','alatKode','alatNama','alatMerk','alatSpek','alatKodeBarang','alatNup','alatTahun','alatLokasi','alatSatuan','alatFoto','alatFotoLama','alatKelengkapanTemp'];
     ids.forEach(id => {
         const el = document.getElementById(id);
         if(el) el.value = "";
@@ -397,15 +451,30 @@
     document.getElementById('alatBaik').value = "0";
     document.getElementById('alatRusak').value = "0";
     document.getElementById('previewFotoArea').innerHTML = `<span style="font-size:12px; color:#64748b;">Belum ada foto dipilih</span>`;
+    
+    // Reset Array Kelengkapan
+    arrKelengkapanTemp = [];
+    renderBoxKelengkapan();
   }
 
   function bukaModalAlat() {
     resetFormAlat();
     document.getElementById('alatKode').readOnly = false;
     document.getElementById('warnEditAlat').style.display = 'none';
-    document.getElementById('modalAlatWrapper').style.display = 'block';
+    document.getElementById('modalAlatWrapper').style.display = 'flex';
+    document.getElementById('hintKodeAlat').style.display = 'block';
   }
   
+  function hapusDataAlat(kode, nama) {
+    if(confirm(`Apakah Anda yakin ingin menghapus alat:\n${nama} (${kode})?\n\nTindakan ini akan menghapus data dari Master Stok.`)) {
+      google.script.run.withSuccessHandler(res => {
+        alert(res); loadDataAlat();
+      }).withFailureHandler(err => {
+        alert("Terjadi Error: " + err);
+      }).hapusAlat(kode);
+    }
+  }
+
   function tutupModalAlat() { 
     document.getElementById('modalAlatWrapper').style.display = 'none'; 
   }
@@ -414,9 +483,9 @@
     const d = rawDataAlat.find(r => r[1] == kode);
     if(!d) return;
 
-    // Reset form dulu supaya bersih
     resetFormAlat();
 
+    document.getElementById('alatKodeLama').value = d[1]; 
     document.getElementById('alatKode').value = d[1];
     document.getElementById('alatNama').value = d[2];
     document.getElementById('alatKategori').value = d[3];
@@ -429,8 +498,15 @@
     document.getElementById('alatBaik').value = d[11];
     document.getElementById('alatRusak').value = d[12];
     document.getElementById('alatTahun').value = d[13];
+    document.getElementById('hintKodeAlat').style.display = 'none';
     
-    // TAMPILKAN FOTO LAMA DI MODAL
+    // PARSING DATA KELENGKAPAN YANG SUDAH ADA DI DB
+    let kelengkapanDb = d[15] || "";
+    if (kelengkapanDb.trim() !== "" && kelengkapanDb !== "-") {
+        arrKelengkapanTemp = kelengkapanDb.split('\n').filter(k => k.trim() !== "");
+        renderBoxKelengkapan();
+    }
+    
     document.getElementById('alatFotoLama').value = d[14];
     if(d[14] && d[14] !== "") {
         document.getElementById('previewFotoArea').innerHTML = `
@@ -441,16 +517,42 @@
         document.getElementById('previewFotoArea').innerHTML = `<span style="font-size:12px; color:#64748b;">Tidak ada foto sebelumnya</span>`;
     }
 
-    document.getElementById('alatKode').readOnly = true;
+    document.getElementById('alatKode').readOnly = false;
     document.getElementById('warnEditAlat').style.display = 'block';
-    document.getElementById('modalAlatWrapper').style.display = 'block';
+    document.getElementById('modalAlatWrapper').style.display = 'flex';
+  }
+
+  function autoGenerateKode() {
+    const input = document.getElementById('alatKode');
+    let val = input.value.toUpperCase().trim();
+    if (!val) { alert("Ketik awalannya kodenya terlebih dahulu!\nContoh: HT-KRP"); return; }
+    if (!val.endsWith('-')) val += '-';
+
+    let maxNum = 0;
+    const prefix = val; 
+
+    rawDataAlat.forEach(r => {
+      const kodeDB = String(r[1]).toUpperCase();
+      if (kodeDB.startsWith(prefix)) {
+        const numStr = kodeDB.substring(prefix.length);
+        const numInt = parseInt(numStr);
+        if (!isNaN(numInt) && numInt > maxNum) maxNum = numInt;
+      }
+    });
+
+    const nextNum = String(maxNum + 1).padStart(3, '0');
+    input.value = prefix + nextNum;
   }
 
   function simpanAlat() {
     const fileInput = document.getElementById('alatFoto');
     const file = fileInput.files[0];
 
+    // GABUNGKAN ARRAY KELENGKAPAN MENJADI STRING DENGAN PEMISAH NEWLINE (\n)
+    const strKelengkapan = arrKelengkapanTemp.length > 0 ? arrKelengkapanTemp.join('\n') : "-";
+
     const form = {
+      kodeLama: document.getElementById('alatKodeLama').value,
       kode: document.getElementById('alatKode').value,
       nama: document.getElementById('alatNama').value,
       kategori: document.getElementById('alatKategori').value,
@@ -463,6 +565,7 @@
       baik: document.getElementById('alatBaik').value,
       rusak: document.getElementById('alatRusak').value,
       satuan: document.getElementById('alatSatuan').value,
+      kelengkapan: strKelengkapan, // Variabel yang dikirim sudah di-join
       fotoLama: document.getElementById('alatFotoLama').value
     };
 
@@ -508,7 +611,7 @@
   function showHistory(kode, nama) {
     const el = document.getElementById('historyContent');
     el.innerHTML = "⏳ Memuat riwayat " + nama + "...";
-    document.getElementById('modalHistory').style.display = 'block';
+    document.getElementById('modalHistory').style.display = 'flex';
     
     google.script.run.withSuccessHandler(data => {
         if(!data || data.length === 0) {
@@ -517,8 +620,8 @@
             let html = "<table style='width:100%; border-collapse:collapse; font-size:13px;'>";
             html += "<tr style='background:#f1f5f9; text-align:left; color:#64748b;'> <th style='padding:10px;'>Peminjam</th> <th>Bagian</th> <th>Tgl Pinjam</th> <th>Tgl Kembali</th> <th>Status</th> </tr>";
             data.forEach(r => {
-               let color = r.status === 'Dipinjam' ? '#dc2626' : '#16a34a'; 
-               let bgBadge = r.status === 'Dipinjam' ? '#fee2e2' : '#dcfce7'; 
+               let color = r.status.includes('Dipinjam') ? '#dc2626' : '#16a34a'; 
+               let bgBadge = r.status.includes('Dipinjam') ? '#fee2e2' : '#dcfce7'; 
                html += `<tr style='border-bottom:1px solid #f1f5f9;'>
                    <td style='padding:10px;'><b>${r.peminjam}</b></td>
                    <td>${r.bagian || '-'}</td>
@@ -534,4 +637,12 @@
   }
 
   loadDataAlat();
+
+  function dapatkanDirectLinkFoto(url) {
+    if (!url || url === "-" || url.trim() === "" || !url.includes("drive.google.com")) return "";
+    let id = "";
+    if (url.includes("id=")) id = url.split("id=")[1].split("&")[0];
+    else if (url.includes("/d/")) id = url.split("/d/")[1].split("/")[0];
+    return id ? "https://lh3.googleusercontent.com/d/" + id : url;
+  }
 </script>

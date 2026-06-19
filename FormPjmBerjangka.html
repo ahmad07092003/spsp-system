@@ -1,0 +1,431 @@
+<style>
+  .fpj-container { padding: 25px; font-family: 'Poppins', sans-serif; display: flex; flex-direction: column; gap: 20px; }
+  .fpj-card { background: white; padding: 25px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+  .fpj-title { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0; display: flex; align-items: center; gap: 10px; }
+  .fpj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; position: relative; }
+  .form-label { font-size: 13px; font-weight: 500; color: #475569; }
+  .form-control { padding: 10px 15px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 14px; transition: 0.2s;}
+  .form-control:focus { border-color: #be185d; box-shadow: 0 0 0 3px rgba(190,24,93,0.1); }
+  
+  /* Sugesti Dropdown Pegawai */
+  .list-sugesti { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #cbd5e1; border-top: none; border-radius: 0 0 8px 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 100; max-height: 250px; overflow-y: auto; display: none; }
+  .item-sugesti { padding: 10px 15px; cursor: pointer; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 2px; }
+  .item-sugesti:hover { background: #fdf2f8; }
+  
+  /* Style Tabel */
+  .custom-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  .custom-table th { background: #f1f5f9; padding: 12px; text-align: left; font-size: 13px; color: #475569; border-bottom: 2px solid #e2e8f0; }
+  .custom-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; font-size: 14px; }
+  .qty-input { width: 80px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; outline:none; }
+  
+  .btn-submit { background: #15803d; color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; width: 100%; transition: 0.2s; }
+  .btn-submit:hover { background: #166534; }
+  .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
+
+  /* Tombol Refresh Global & Lokal */
+  .fpj-btn-refresh-global { background: #be185d; color: white; border: none; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px; display: flex; align-items: center; gap: 5px; transition: 0.2s;}
+  .fpj-btn-refresh-global:hover { background: #9d174d; }
+  .fpj-btn-outline { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; height: 38px; padding: 0 15px; border-radius: 6px; font-size: 13px; cursor:pointer; font-weight:500; transition:0.2s; }
+  .fpj-btn-outline:hover { background: #fce7f3; }
+
+  /* Search Input Custom */
+  .fpj-search-row { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; }
+  .fpj-input-search { flex: 1; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 14px; transition: 0.2s; }
+  .fpj-input-search:focus { border-color: #be185d; }
+
+  /* Modal Preview PDF */
+  .modal-overlay-alat { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 2000; backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+  .modal-box-alat { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* Style Checkbox Custom */
+  .custom-checkbox { width: 18px; height: 18px; cursor: pointer; accent-color: #be185d; }
+</style>
+
+<div class="fpj-container">
+  
+  <!-- HEADER & TOMBOL REFRESH GLOBAL -->
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <h2 style="margin:0; font-size:24px; color:#1e293b;">⏳ Peminjaman Jangka Lama</h2>
+    <button class="fpj-btn-refresh-global" onclick="fpjInit()" title="Tarik data terbaru dari server">🔄 Refresh Data</button>
+  </div>
+
+  <!-- KARTU 1: DATA PEGAWAI -->
+  <div class="fpj-card">
+    <h3 class="fpj-title">👤 Data Pegawai Peminjam</h3>
+    <div class="fpj-grid">
+      <div class="form-group">
+        <label class="form-label">Nama Pegawai (Ketik untuk mencari)</label>
+        <input type="text" id="fpjNama" class="form-control" placeholder="Mulai ketik nama..." oninput="fpjCariPegawai()" autocomplete="off">
+        <div id="listPegawaiFpj" class="list-sugesti"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">NIP / NIK</label>
+        <input type="text" id="fpjNip" class="form-control" placeholder="Terisi otomatis" readonly style="background:#f8fafc; color:#64748b;">
+      </div>
+    </div>
+    <div class="fpj-grid">
+      <div class="form-group">
+        <label class="form-label">Jabatan</label>
+        <input type="text" id="fpjJabatan" class="form-control" placeholder="Terisi otomatis" readonly style="background:#f8fafc; color:#64748b;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tanggal Peminjaman</label>
+        <input type="date" id="fpjTanggal" class="form-control">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Keterangan / Keperluan</label>
+      <input type="text" id="fpjKeperluan" class="form-control" placeholder="Contoh: Digunakan untuk operasional lapangan">
+    </div>
+  </div>
+
+  <!-- KARTU 2: PILIH BARANG DARI DATA ALAT -->
+  <div class="fpj-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+      <h3 class="fpj-title" style="margin:0;">📦 Pilih Alat / Barang</h3>
+    </div>
+    
+    <div class="fpj-search-row">
+      <input type="text" id="fpjSearchBarang" class="fpj-input-search" placeholder="🔍 Cari nama alat, merk, atau kode BMN..." oninput="fpjCariBarang()" autocomplete="off">
+    </div>
+    <div id="fpjListBarang" style="max-height: 350px; overflow-y: auto; margin-bottom: 20px;"></div>
+
+    <hr style="border:0; border-top:1px dashed #cbd5e1; margin:25px 0;">
+
+    <h3 class="fpj-title" style="font-size:16px;">🛒 Daftar Barang Dipinjam (Keranjang)</h3>
+    <div style="overflow-x:auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Barang</th>
+            <th>Spek & Kelengkapan</th>
+            <th style="width:120px; text-align:center;">Qty Pinjam</th>
+            <th style="width:60px; text-align:center;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="fpjCartBody">
+          <tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:30px;">Belum ada barang dipilih.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <button class="btn-submit" id="btnFpjSubmit" onclick="fpjSimpan()">💾 Simpan & Cetak Bukti PDF</button>
+  </div>
+
+  <!-- KARTU 3: ARSIP SURAT TANDA TERIMA -->
+  <div class="fpj-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+      <h3 class="fpj-title" style="margin:0;">📄 Arsip Surat Tanda Terima</h3>
+      <button class="fpj-btn-outline" onclick="fpjLoadArsip()">🔄 Refresh Arsip</button>
+    </div>
+    <div class="fpj-search-row">
+      <input type="text" id="fpjSearchArsip" class="fpj-input-search" placeholder="🔍 Cari Arsip (Nama / Kode / Keperluan)..." oninput="fpjFilterArsip()" autocomplete="off">
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Kode Transaksi</th>
+            <th>Nama Peminjam</th>
+            <th>Keperluan</th>
+            <th>Surat PDF</th>
+          </tr>
+        </thead>
+        <tbody id="fpjArsipBody">
+          <tr><td colspan="5" style="text-align:center; padding:20px; color:#64748b;">⏳ Memuat arsip...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- KOTAK MODAL UNTUK PREVIEW PDF -->
+<div id="modalPreviewPdf" class="modal-overlay-alat">
+  <div class="modal-box-alat" style="width: 95%; max-width: 900px; height: 90vh; display: flex; flex-direction: column;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="margin:0; color:#1e293b;">📄 Pratinjau Surat Tanda Terima</h3>
+        <span onclick="document.getElementById('modalPreviewPdf').style.display='none'" style="cursor:pointer; font-size:24px; color:#94a3b8; line-height:1;">&times;</span>
+    </div>
+    <div style="flex-grow: 1; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 15px; background: #f8fafc;">
+        <iframe id="iframePdfPreview" src="" style="width:100%; height:100%; border:none;"></iframe>
+    </div>
+    <div style="text-align: right; display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn" style="background:#f1f5f9; color:#475569; font-weight:600; padding:10px 20px; border-radius:8px; cursor:pointer; border:none;" onclick="document.getElementById('modalPreviewPdf').style.display='none'">Tutup</button>
+        <a id="btnDownloadPdf" href="" target="_blank" style="background:#0ea5e9; color:white; text-decoration:none; padding:10px 20px; border-radius:8px; display:inline-flex; align-items:center; gap:5px; font-weight:600;">⬇️ Buka Tab Baru / Download</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  let fpjDbPegawai = []; 
+  let fpjDbBarang = [];
+  let fpjCart = [];
+  let fpjDbArsip = [];
+
+  // Dipanggil otomatis saat halaman dibuka / tombol refresh diklik
+  function fpjInit() {
+    document.getElementById('fpjTanggal').valueAsDate = new Date();
+    
+    // Memberi notif kecil bahwa data sedang diperbarui
+    const btnRefresh = document.querySelector('.fpj-btn-refresh-global');
+    if(btnRefresh) btnRefresh.innerText = "⏳ Memperbarui...";
+    
+    google.script.run.withSuccessHandler(data => { fpjDbPegawai = data; }).getDataPegawai();
+    google.script.run.withSuccessHandler(data => { 
+      fpjDbBarang = data; 
+      if(btnRefresh) btnRefresh.innerText = "🔄 Refresh Data";
+    }).getDataPeralatan();
+    
+    fpjLoadArsip();
+  }
+
+  // --- AUTOCOMPLETE PEGAWAI ---
+  function fpjCariPegawai() {
+    const val = document.getElementById('fpjNama').value.toLowerCase().trim();
+    const list = document.getElementById('listPegawaiFpj');
+    document.getElementById('fpjNip').value = ""; 
+    document.getElementById('fpjJabatan').value = "";
+    list.innerHTML = ""; list.style.display = "none";
+    if (!val) return;
+
+    const matches = fpjDbPegawai.filter(emp => emp.nama.toLowerCase().includes(val));
+    if (matches.length > 0) {
+      matches.forEach(emp => {
+        const div = document.createElement("div"); div.className = "item-sugesti";
+        div.innerHTML = `<span style="font-weight:600; color:#1e293b;">${emp.nama}</span><span style="font-size:11px; color:#64748b;">NIP: ${emp.nip} | ${emp.jabatan}</span>`;
+        div.onclick = () => {
+          document.getElementById('fpjNama').value = emp.nama; 
+          document.getElementById('fpjNip').value = emp.nip;
+          document.getElementById('fpjJabatan').value = emp.jabatan; 
+          list.style.display = "none";
+          document.getElementById('fpjKeperluan').focus();
+        };
+        list.appendChild(div);
+      });
+      list.style.display = "block";
+    }
+  }
+
+  document.addEventListener('click', e => { if (!e.target.closest('.form-group')) { const ls = document.getElementById('listPegawaiFpj'); if(ls) ls.style.display = 'none'; } });
+
+  // --- PENCARIAN BARANG DENGAN CHECKBOX ---
+  function fpjCariBarang() {
+    const val = document.getElementById('fpjSearchBarang').value.toLowerCase().trim();
+    const hasil = document.getElementById('fpjListBarang'); hasil.innerHTML = "";
+    if (!val) return; 
+
+    // Mencari berdasarkan Kode Lokal, Nama, Spek, Kode BMN, atau NUP
+    const matches = fpjDbBarang.filter(r => 
+      String(r[1]).toLowerCase().includes(val) || 
+      String(r[2]).toLowerCase().includes(val) || 
+      String(r[5]).toLowerCase().includes(val) ||
+      String(r[6]).toLowerCase().includes(val) ||
+      String(r[7]).toLowerCase().includes(val)
+    );
+
+    if (matches.length === 0) {
+      hasil.innerHTML = "<div style='padding:15px; text-align:center; color:#ef4444;'>Barang tidak ditemukan.</div>"; return;
+    }
+
+    matches.forEach(r => {
+      // Cek apakah barang ini sudah ada di keranjang
+      let isAdded = fpjCart.some(c => c.kode === r[1]);
+      let qtyBaik = parseInt(r[11]) || 0; 
+      
+      // Styling: Ubah warna background jika sudah dipilih (diceklis)
+      let bgStyle = isAdded ? "background: #fdf2f8; border-color: #be185d;" : "background: #f8fafc; border-color: #e2e8f0;";
+
+      const div = document.createElement("div"); 
+      div.style.cssText = `padding: 15px; border: 1px solid; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s; ${bgStyle}`;
+      
+      // Aksi saat div diklik (Checkbox otomatis ikut ter-toggle)
+      div.onclick = () => {
+        if(isAdded) {
+          // Jika sudah ada, Hapus dari Keranjang
+          const idx = fpjCart.findIndex(c => c.kode === r[1]);
+          if(idx > -1) fpjCart.splice(idx, 1);
+        } else {
+          // Jika belum ada, Tambahkan ke Keranjang
+          if(qtyBaik < 1) return alert("Stok Kondisi Baik KOSONG!");
+          fpjCart.push({
+              kode: r[1], nama: r[2], kategori: r[3], merk: r[4], spek: r[5], 
+              detail: (r[4] ? r[4] + " - " : "") + r[5], 
+              lokasi: r[8], satuan: r[10], stok: qtyBaik, 
+              tahun: r[13], kelengkapan: r[15] ? r[15] : "-", 
+              kodeBmn: r[6], nup: r[7], qtyKeluar: 1 
+          });
+        }
+        fpjCariBarang(); // Render ulang hasil pencarian agar Checkbox terupdate
+        fpjRenderCart(); // Render ulang keranjang
+      };
+      
+      let badge = qtyBaik > 0 ? `<div style="background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space:nowrap;">Stok Baik: ${qtyBaik}</div>` : `<div style="background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space:nowrap;">KOSONG</div>`;
+
+      let textBmn = (r[6] && r[6] !== '-') ? r[6] : 'Belum Ada';
+      let textNup = (r[7] && r[7] !== '-') ? r[7] : '-';
+      let chkHtml = isAdded ? "checked" : "";
+
+      div.innerHTML = `
+        <div style="display:flex; gap: 15px; align-items:center;">
+          <!-- Kotak Ceklis Interaktif -->
+          <input type="checkbox" class="custom-checkbox" ${chkHtml} onclick="event.stopPropagation(); this.parentElement.parentElement.click();">
+          
+          <div>
+            <div style="font-weight: 600; color: #1e293b; font-size: 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+              <span>${r[2]}</span> 
+              <span style="font-size: 11px; font-weight: 600; color: #0284c7; background: #e0f2fe; padding: 3px 8px; border-radius: 6px; border: 1px solid #bae6fd;" title="Kode Lokal">${r[1]}</span>
+              <span style="font-size: 11px; font-weight: 500; color: #475569; background: #f1f5f9; padding: 3px 8px; border-radius: 6px; border: 1px solid #e2e8f0;" title="Kode BMN & NUP">BMN: ${textBmn} | NUP: ${textNup}</span>
+            </div>
+            <div style="color: #64748b; font-size: 12px; margin-top: 5px;">Spek: ${r[5] || '-'} | Kelengkapan: ${r[15] ? String(r[15]).replace(/\n/g, ', ') : '-'}</div>
+          </div>
+        </div>
+        ${badge}
+      `;
+      hasil.appendChild(div);
+    });
+  }
+
+  function fpjUpdateQty(index, value) {
+    let val = parseInt(value); if (isNaN(val) || val < 1) val = 1;
+    if (val > fpjCart[index].stok) { alert("Melebihi stok BAIK yang tersedia!"); val = fpjCart[index].stok; }
+    fpjCart[index].qtyKeluar = val;
+  }
+
+  function fpjHapusCart(index) { 
+    fpjCart.splice(index, 1); 
+    fpjRenderCart(); 
+    
+    // Perbarui checkbox jika hasil pencarian sedang terbuka
+    if (document.getElementById('fpjSearchBarang').value.trim() !== "") {
+      fpjCariBarang(); 
+    }
+  }
+
+  function fpjRenderCart() {
+    const tbody = document.getElementById('fpjCartBody'); tbody.innerHTML = "";
+    if (fpjCart.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; color:#94a3b8; padding:30px;'>Belum ada barang dipilih.</td></tr>"; return;
+    }
+
+    fpjCart.forEach((item, index) => {
+      tbody.innerHTML += `
+        <tr>
+          <td>
+            <b>${item.nama}</b><br>
+            <small style="color:#0284c7; font-weight:500;">Kode Lokal: ${item.kode}</small><br>
+            <small style="color:#64748b;">BMN: ${item.kodeBmn || '-'} | NUP: ${item.nup || '-'}</small>
+          </td>
+          <td style="color:#475569;">${item.detail}<br><small style="color:#0284c7; font-weight:600;">Kelengkapan: ${item.kelengkapan ? item.kelengkapan.replace(/\n/g, ', ') : '-'}</small></td>
+          <td style="text-align:center;"><input type="number" class="qty-input" value="${item.qtyKeluar}" min="1" max="${item.stok}" onchange="fpjUpdateQty(${index}, this.value)"></td>
+          <td style="text-align:center;"><button onclick="fpjHapusCart(${index})" style="background:#fee2e2; border:none; color:#dc2626; cursor:pointer; font-size:14px; padding:8px 12px; border-radius:6px; font-weight:bold;" title="Hapus dari daftar">X</button></td>
+        </tr>
+      `;
+    });
+  }
+
+  function fpjSimpan() {
+    const form = {
+      nama: document.getElementById('fpjNama').value.trim(), 
+      nip: document.getElementById('fpjNip').value.trim() || "-",
+      jabatan: document.getElementById('fpjJabatan').value.trim() || "-", 
+      keterangan: document.getElementById('fpjKeperluan').value.trim() || "Peminjaman Operasional",
+      tanggal: document.getElementById('fpjTanggal').value,
+      
+      items: fpjCart.map(item => ({
+        kode: item.kode, nama: item.nama, detail: item.detail, 
+        merk: item.merk, spek: item.spek,
+        satuan: item.satuan, qtyKeluar: item.qtyKeluar, 
+        tahun: item.tahun, kelengkapan: item.kelengkapan,
+        kodeBmn: item.kodeBmn, nup: item.nup
+      }))
+    };
+
+    if (!form.nama) return alert("Mohon lengkapi Nama Peminjam!");
+    if (form.items.length === 0) return alert("Pilih minimal 1 barang!");
+
+    const btn = document.getElementById('btnFpjSubmit'); 
+    btn.innerHTML = "⏳ Memproses & Mengekspor PDF..."; btn.disabled = true;
+
+    google.script.run.withSuccessHandler(res => {
+      if(res.status === 'success') {
+        alert(res.msg);
+        bukaPreviewPdf(res.link);
+        
+        fpjCart = []; fpjRenderCart(); 
+        document.getElementById('fpjNama').value = ""; document.getElementById('fpjNip').value = ""; document.getElementById('fpjJabatan').value = "";
+        
+        fpjLoadArsip(); // Refresh daftar arsip surat otomatis
+        
+        // Kosongkan kolom pencarian barang
+        document.getElementById('fpjSearchBarang').value = "";
+        document.getElementById('fpjListBarang').innerHTML = "";
+      } else { alert("GAGAL: " + res.msg); }
+      btn.innerHTML = "💾 Simpan & Cetak Bukti PDF"; btn.disabled = false;
+    }).withFailureHandler(err => {
+      alert("Error: " + err); btn.innerHTML = "💾 Simpan & Cetak Bukti PDF"; btn.disabled = false;
+    }).simpanPjmBerjangka(form);
+  }
+
+  // --- FUNGSI ARSIP SURAT ---
+  function fpjLoadArsip() {
+    const tbody = document.getElementById('fpjArsipBody'); 
+    tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding:20px; color:#64748b;'>⏳ Mengambil data arsip terbaru...</td></tr>";
+    
+    google.script.run.withSuccessHandler(data => { 
+      fpjDbArsip = data; 
+      fpjRenderArsip(data); 
+    }).getDaftarArsipPjm();
+  }
+
+  function fpjRenderArsip(data) {
+    const tbody = document.getElementById('fpjArsipBody'); tbody.innerHTML = "";
+    if(!data || data.length === 0) { 
+      tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#94a3b8; padding:20px;'>Belum ada arsip Surat Peminjaman.</td></tr>"; 
+      return; 
+    }
+    
+    data.slice(0, 30).forEach(r => {
+      let tgl = r[1]; if (tgl && tgl.length > 10) tgl = tgl.substring(0, 10); 
+      let linkPdf = r[5]; 
+      
+      let btnAction = `<span style="color:#cbd5e1; font-size:12px; font-style:italic;">Belum Ada</span>`;
+      if (linkPdf && linkPdf.toString().trim() !== "") {
+        btnAction = `<button style="background:#e0f2fe; color:#0284c7; padding:6px 12px; border-radius:6px; font-weight:600; font-size:12px; border:1px solid #bae6fd; cursor:pointer;">👀 Pratinjau</button>`;
+      }
+      
+      tbody.innerHTML += `
+        <tr style="cursor:pointer; transition:0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'" onclick="bukaPreviewPdf('${linkPdf}')">
+          <td style="color:#64748b;">${tgl}</td>
+          <td><b style="color:#1e293b;">${r[2]}</b></td>
+          <td style="color:#475569; font-weight:500;">${r[3]}</td>
+          <td style="color:#64748b; font-size:12px;">${r[4]}</td>
+          <td>${btnAction}</td>
+        </tr>`;
+    });
+  }
+
+  function bukaPreviewPdf(url) {
+    if (!url || url.trim() === "") return alert("Link PDF tidak tersedia.");
+    const previewUrl = url.replace(/\/view.*/, "/preview");
+    document.getElementById('iframePdfPreview').src = previewUrl;
+    document.getElementById('btnDownloadPdf').href = url;
+    document.getElementById('modalPreviewPdf').style.display = 'flex';
+  }
+
+  function fpjFilterArsip() {
+    const val = document.getElementById('fpjSearchArsip').value.toLowerCase().trim();
+    if(!val) return fpjRenderArsip(fpjDbArsip);
+    
+    const filtered = fpjDbArsip.filter(r => 
+      String(r[2]).toLowerCase().includes(val) || 
+      String(r[3]).toLowerCase().includes(val) || 
+      String(r[4]).toLowerCase().includes(val)
+    );
+    fpjRenderArsip(filtered);
+  }
+
+  fpjInit();
+</script>
